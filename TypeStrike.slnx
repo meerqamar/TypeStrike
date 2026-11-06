@@ -1,5 +1,5 @@
 ﻿<Solution>
-  <Project Path="TypeStrike.Tests.csproj" />
-  <Project Path="Unity.2D.Welcome.csproj" />
   <Project Path="TypeStrike.Runtime.csproj" />
+  <Project Path="Unity.2D.Welcome.csproj" />
+  <Project Path="TypeStrike.Tests.csproj" />
 </Solution>

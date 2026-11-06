@@ -7,7 +7,7 @@ Shielded Cruisers follow a Boolean Shield Protocol (truth tables and De Morgan's
 The student must be able to explain every line of this code in a viva, so keep it simple and readable.
 
 ## Tech
-- Unity 2D, orthographic camera, fixed vertical screen, PC build. Unity version: [FILL IN, e.g. 6000.x or 2022 LTS].
+- Unity 2D, orthographic camera, fixed vertical screen, PC build. Unity version: Unity 6 (6000.6.0f1).
 - Input: Unity Input System, text typing via `Keyboard.current.onTextInput`; special keys: Backspace, Space, F1, Esc.
 - UI text: TextMeshPro. Pooling: `UnityEngine.Pool.ObjectPool<T>`. Data: ScriptableObjects.
 - Tests: Unity Test Framework (NUnit), EditMode tests in `Assets/Tests/EditMode`.
