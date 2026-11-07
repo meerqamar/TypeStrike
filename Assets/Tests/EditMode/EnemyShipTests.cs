@@ -13,6 +13,20 @@ namespace TypeStrike.Tests
             Assert.AreEqual(50, Scout.DefaultScoreValue, "Scout score bonus must be 50.");
         }
 
+        [Test]
+        public void Raider_HasCorrectBaseDamageAndScoreValue()
+        {
+            Assert.AreEqual(1, Raider.DefaultBaseDamage, "Raider base damage must be 1.");
+            Assert.AreEqual(60, Raider.DefaultScoreValue, "Raider score bonus must be 60.");
+        }
+
+        [Test]
+        public void Tank_HasCorrectBaseDamageAndScoreValue()
+        {
+            Assert.AreEqual(2, Tank.DefaultBaseDamage, "Tank base damage must be 2.");
+            Assert.AreEqual(150, Tank.DefaultScoreValue, "Tank score bonus must be 150.");
+        }
+
         [TestCase("Laser", 'l')]
         [TestCase("RADAR", 'r')]
         [TestCase("a", 'a')]
