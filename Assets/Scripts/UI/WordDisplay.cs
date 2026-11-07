@@ -33,7 +33,7 @@ namespace TypeStrike.UI
             if (textComponent == null || string.IsNullOrEmpty(word))
                 return;
 
-            string colorHex = ColorUtility.ToHtmlStringRGB(_isLocked ? lockedColor : remainingColor);
+            string colorHex = ColorUtility.ToHtmlStringRGB(remainingColor);
             textComponent.text = $"<color=#{colorHex}>{word}</color>";
         }
 
@@ -62,7 +62,7 @@ namespace TypeStrike.UI
                 return;
 
             string typedHex = ColorUtility.ToHtmlStringRGB(typedColor);
-            string remainingHex = ColorUtility.ToHtmlStringRGB(_isLocked ? lockedColor : remainingColor);
+            string remainingHex = ColorUtility.ToHtmlStringRGB(remainingColor);
 
             textComponent.text = BuildProgressMarkup(word, typedCount, typedHex, remainingHex);
         }

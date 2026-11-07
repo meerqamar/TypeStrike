@@ -145,12 +145,13 @@ namespace TypeStrike.Input
         /// </summary>
         public void HandleCancel()
         {
-            if (_lockedShip != null)
-            {
-                _session?.Cancel();
-                _lockedShip.OnUnlocked();
-                _lockedShip = null;
-            }
+            if (_lockedShip == null)
+                return;
+
+            _session?.Cancel();
+            _lockedShip.OnLetterMatched(0);
+            _lockedShip.OnUnlocked();
+            _lockedShip = null;
         }
 
         /// <summary>
