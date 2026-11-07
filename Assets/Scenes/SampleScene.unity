@@ -526,7 +526,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4371848560314454697, guid: 91efa04bece605e4396501e4e1432a79, type: 3}
       propertyPath: word
-      value: crane
+      value: laser
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
