@@ -1,7 +1,17 @@
 namespace TypeStrike.Core
 {
-    public class GameOverState
+    /// <summary>
+    /// Active when player hull reaches 0.
+    /// State transitions are handled centrally by GameFlowStateMachine.
+    /// </summary>
+    public class GameOverState : IGameState
     {
+        public void Enter()
+        {
+        }
+
+        public void Exit()
+        {
+        }
     }
 }
-
