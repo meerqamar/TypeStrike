@@ -12,6 +12,7 @@ namespace TypeStrike.Player
     {
         [Header("Targeting & Input")]
         [SerializeField] private TypingInput typingInput;
+        [SerializeField] private Transform firePoint;
 
         [Header("Rotation Settings")]
         [SerializeField] private float rotationSpeed = 720f; // Degrees per second
@@ -19,6 +20,32 @@ namespace TypeStrike.Player
 
         public float RotationSpeed => rotationSpeed;
         public float DefaultAngle => defaultAngle;
+
+        private void OnEnable()
+        {
+            TypingInput.OnLetterTyped += HandleLetterTyped;
+        }
+
+        private void OnDisable()
+        {
+            TypingInput.OnLetterTyped -= HandleLetterTyped;
+        }
+
+        private void HandleLetterTyped(char letter, bool correct)
+        {
+            if (!correct || typingInput == null || !typingInput.HasActiveLock || typingInput.LockedShip == null)
+                return;
+
+            if (Infrastructure.PoolManager.Instance != null)
+            {
+                Bolt bolt = Infrastructure.PoolManager.Instance.GetBolt();
+                if (bolt != null)
+                {
+                    Vector2 startPos = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+                    bolt.Launch(startPos, typingInput.LockedShip.transform.position);
+                }
+            }
+        }
 
         private void Update()
         {

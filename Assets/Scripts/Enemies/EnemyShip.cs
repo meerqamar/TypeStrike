@@ -142,6 +142,17 @@ namespace TypeStrike.Enemies
         }
 
         /// <summary>
+        /// Sets movement descent speed.
+        /// </summary>
+        public void SetSpeed(float newSpeed)
+        {
+            if (newSpeed > 0f)
+            {
+                speed = newSpeed;
+            }
+        }
+
+        /// <summary>
         /// Called when this ship is locked onto by TypingInput.
         /// </summary>
         public virtual void OnLocked()
