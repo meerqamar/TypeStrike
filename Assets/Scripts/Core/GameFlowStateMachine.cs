@@ -134,18 +134,5 @@ namespace TypeStrike.Core
             }
             return false;
         }
-
-        /// <summary>
-        /// Transitions from Playing to Won when all waves / boss conditions are completed.
-        /// </summary>
-        public bool GameWon()
-        {
-            if (CurrentState == GameFlowState.Playing)
-            {
-                CurrentState = GameFlowState.Won;
-                return true;
-            }
-            return false;
-        }
     }
 }

@@ -34,7 +34,6 @@ namespace TypeStrike.Core
         private float _waveBreakTimer;
 
         // Global events per AGENTS.md
-        public static event Action OnGameWon;
         public static event Action OnGameOver;
         public static event Action<int> OnHullChanged;
 
@@ -72,7 +71,10 @@ namespace TypeStrike.Core
             _hullTracker.OnHullChanged -= HandleHullChanged;
 
             // Safeguard: Ensure Time.timeScale is restored if object is disabled while paused
-            Time.timeScale = 1f;
+            if (_stateMachine != null && _stateMachine.CurrentState == GameFlowState.Paused)
+            {
+                Time.timeScale = 1f;
+            }
         }
 
         private void Update()
@@ -207,21 +209,6 @@ namespace TypeStrike.Core
         }
 
         /// <summary>
-        /// Called upon completing the final victory conditions.
-        /// </summary>
-        public bool TriggerGameWon()
-        {
-            var prevState = CurrentState;
-            if (_stateMachine.GameWon())
-            {
-                TransitionTo(prevState, CurrentState);
-                OnGameWon?.Invoke();
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>
         /// Manages state transitions, invoking Exit/Enter hooks and controlling Time.timeScale.
         /// </summary>
         private void TransitionTo(GameFlowState fromState, GameFlowState toState)
@@ -233,6 +220,12 @@ namespace TypeStrike.Core
             if (fromState == GameFlowState.Paused)
             {
                 Time.timeScale = 1f;
+            }
+
+            // Leaving WaveBreak state: reset timer so stale break time never carries over
+            if (fromState == GameFlowState.WaveBreak)
+            {
+                _waveBreakTimer = 0f;
             }
 
             _currentStateObj?.Exit();

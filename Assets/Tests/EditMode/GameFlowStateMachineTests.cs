@@ -34,7 +34,6 @@ namespace TypeStrike.Tests.EditMode
             Assert.IsFalse(sm.BreakFinished());
             Assert.IsFalse(sm.HullDepleted());
             Assert.IsFalse(sm.Restart());
-            Assert.IsFalse(sm.GameWon());
 
             Assert.AreEqual(GameFlowState.Menu, sm.CurrentState);
         }
@@ -80,16 +79,6 @@ namespace TypeStrike.Tests.EditMode
         }
 
         [Test]
-        public void Playing_GameWon_TransitionsToWon()
-        {
-            var sm = new GameFlowStateMachine(GameFlowState.Playing);
-            bool result = sm.GameWon();
-
-            Assert.IsTrue(result);
-            Assert.AreEqual(GameFlowState.Won, sm.CurrentState);
-        }
-
-        [Test]
         public void Playing_IgnoredTriggers_ReturnFalse_AndStateRemainsPlaying()
         {
             var sm = new GameFlowStateMachine(GameFlowState.Playing);
@@ -132,7 +121,6 @@ namespace TypeStrike.Tests.EditMode
             Assert.IsFalse(sm.Resume());
             Assert.IsFalse(sm.WaveCleared(true));
             Assert.IsFalse(sm.Restart());
-            Assert.IsFalse(sm.GameWon());
 
             Assert.AreEqual(GameFlowState.WaveBreak, sm.CurrentState);
         }
@@ -168,7 +156,6 @@ namespace TypeStrike.Tests.EditMode
             Assert.IsFalse(sm.WaveCleared(true));
             Assert.IsFalse(sm.BreakFinished());
             Assert.IsFalse(sm.Restart());
-            Assert.IsFalse(sm.GameWon());
 
             Assert.AreEqual(GameFlowState.Paused, sm.CurrentState);
         }
@@ -194,7 +181,6 @@ namespace TypeStrike.Tests.EditMode
             Assert.IsFalse(sm.WaveCleared(true));
             Assert.IsFalse(sm.BreakFinished());
             Assert.IsFalse(sm.HullDepleted());
-            Assert.IsFalse(sm.GameWon());
 
             Assert.AreEqual(GameFlowState.GameOver, sm.CurrentState);
         }
@@ -220,7 +206,6 @@ namespace TypeStrike.Tests.EditMode
             Assert.IsFalse(sm.WaveCleared(true));
             Assert.IsFalse(sm.BreakFinished());
             Assert.IsFalse(sm.HullDepleted());
-            Assert.IsFalse(sm.GameWon());
 
             Assert.AreEqual(GameFlowState.Won, sm.CurrentState);
         }
