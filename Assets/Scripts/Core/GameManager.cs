@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using TypeStrike.Enemies;
 
 namespace TypeStrike.Core
@@ -77,8 +78,27 @@ namespace TypeStrike.Core
             }
         }
 
+        private void Start()
+        {
+            // Auto-start into Playing state for testing in SampleScene
+            StartGame();
+        }
+
         private void Update()
         {
+            // Esc toggles Pause / Resume per AGENTS.md special keys
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (CurrentState == GameFlowState.Playing)
+                {
+                    PauseGame();
+                }
+                else if (CurrentState == GameFlowState.Paused)
+                {
+                    ResumeGame();
+                }
+            }
+
             // Manage 4-second wave break countdown
             if (CurrentState == GameFlowState.WaveBreak)
             {
@@ -97,6 +117,7 @@ namespace TypeStrike.Core
         private void OnEnemyReachedBase(int damage)
         {
             bool lethal = _hullTracker.TakeDamage(damage);
+            Debug.Log($"[GameManager] Base Breach! Hull: {CurrentHull}/{MaxHull}");
             if (lethal)
             {
                 HandleHullDepleted();
@@ -117,6 +138,7 @@ namespace TypeStrike.Core
             if (_stateMachine.StartGame())
             {
                 TransitionTo(prevState, CurrentState);
+                Debug.Log("[GameManager] Game Started -> Playing");
                 return true;
             }
             return false;
@@ -131,6 +153,7 @@ namespace TypeStrike.Core
             if (_stateMachine.Pause())
             {
                 TransitionTo(prevState, CurrentState);
+                Debug.Log("[GameManager] Paused (Time.timeScale = 0)");
                 return true;
             }
             return false;
@@ -145,6 +168,7 @@ namespace TypeStrike.Core
             if (_stateMachine.Resume())
             {
                 TransitionTo(prevState, CurrentState);
+                Debug.Log("[GameManager] Resumed (Time.timeScale = 1)");
                 return true;
             }
             return false;
@@ -188,6 +212,7 @@ namespace TypeStrike.Core
             if (_stateMachine.HullDepleted())
             {
                 TransitionTo(prevState, CurrentState);
+                Debug.Log("[GameManager] GAME OVER! Hull depleted.");
                 OnGameOver?.Invoke();
                 return true;
             }
