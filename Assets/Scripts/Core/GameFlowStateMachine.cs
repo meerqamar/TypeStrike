@@ -102,6 +102,19 @@ namespace TypeStrike.Core
         }
 
         /// <summary>
+        /// Transitions from Playing to Won when the final boss is defeated.
+        /// </summary>
+        public bool GameWon()
+        {
+            if (CurrentState == GameFlowState.Playing)
+            {
+                CurrentState = GameFlowState.Won;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Transitions to GameOver when player Hull reaches 0.
         /// Valid in:
         /// - Playing: normal gameplay lethal damage.

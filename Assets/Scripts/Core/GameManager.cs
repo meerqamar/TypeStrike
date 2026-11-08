@@ -36,6 +36,7 @@ namespace TypeStrike.Core
 
         // Global events per AGENTS.md
         public static event Action OnGameOver;
+        public static event Action OnGameWon;
         public static event Action<int> OnHullChanged;
 
         public GameFlowState CurrentState => _stateMachine != null ? _stateMachine.CurrentState : GameFlowState.Menu;
@@ -229,6 +230,22 @@ namespace TypeStrike.Core
                 TransitionTo(prevState, CurrentState);
                 Debug.Log("[GameManager] GAME OVER! Hull depleted.");
                 OnGameOver?.Invoke();
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Called when the OvermindBoss is defeated to transition to Won.
+        /// </summary>
+        public bool HandleGameWon()
+        {
+            var prevState = CurrentState;
+            if (_stateMachine.GameWon())
+            {
+                TransitionTo(prevState, CurrentState);
+                Debug.Log("[GameManager] VICTORY! Boss defeated -> Won");
+                OnGameWon?.Invoke();
                 return true;
             }
             return false;

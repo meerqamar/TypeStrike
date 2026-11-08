@@ -35,11 +35,13 @@ namespace TypeStrike.UI
         private void OnEnable()
         {
             GameManager.OnGameOver += HandleGameOver;
+            GameManager.OnGameWon += HandleGameWon;
         }
 
         private void OnDisable()
         {
             GameManager.OnGameOver -= HandleGameOver;
+            GameManager.OnGameWon -= HandleGameWon;
         }
 
         /// <summary>
@@ -87,6 +89,14 @@ namespace TypeStrike.UI
             if (gameOverPanel != null)
             {
                 gameOverPanel.SetActive(true);
+            }
+        }
+
+        private void HandleGameWon()
+        {
+            if (wonPanel != null)
+            {
+                wonPanel.SetActive(true);
             }
         }
     }
