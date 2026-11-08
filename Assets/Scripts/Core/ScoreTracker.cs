@@ -50,6 +50,7 @@ namespace TypeStrike.Core
             ShieldedCruiser.OnShotAbsorbed += HandleShotAbsorbed;
             EscortPod.OnAllyDestroyed += HandleAllyDestroyed;
             EscortPod.OnPodDocked += HandlePodDocked;
+            OvermindBoss.OnBossPhaseChanged += HandleBossPhaseChanged;
         }
 
         private void OnDisable()
@@ -61,6 +62,7 @@ namespace TypeStrike.Core
             ShieldedCruiser.OnShotAbsorbed -= HandleShotAbsorbed;
             EscortPod.OnAllyDestroyed -= HandleAllyDestroyed;
             EscortPod.OnPodDocked -= HandlePodDocked;
+            OvermindBoss.OnBossPhaseChanged -= HandleBossPhaseChanged;
         }
 
         private void Update()
@@ -112,7 +114,20 @@ namespace TypeStrike.Core
 
         private void HandlePodDocked()
         {
-            _calculator.AddBonusPoints(EscortPod.DockBonusPoints);
+            AddBonusPoints(EscortPod.DockBonusPoints);
+        }
+
+        private void HandleBossPhaseChanged(int phase)
+        {
+            AddBonusPoints(BossLogic.PhaseScoreBonus);
+        }
+
+        /// <summary>
+        /// Adds fixed bonus points directly to the score and notifies observers.
+        /// </summary>
+        public void AddBonusPoints(int points)
+        {
+            _calculator.AddBonusPoints(points);
             OnScoreChanged?.Invoke(_calculator.Score);
         }
 

@@ -175,11 +175,6 @@ namespace TypeStrike.Enemies
             {
                 OnBossPhaseChanged?.Invoke((int)CurrentPhase);
 
-                if (ScoreTracker.Instance != null)
-                {
-                    ScoreTracker.Instance.AddBonusPoints(BossLogic.PhaseScoreBonus);
-                }
-
                 if (CurrentPhase == BossPhase.Defeated)
                 {
                     HandleDefeat();
