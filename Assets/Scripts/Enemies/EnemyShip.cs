@@ -191,6 +191,13 @@ namespace TypeStrike.Enemies
         {
             if (_stateMachine.Die())
             {
+                if (TypeStrike.Effects.EffectsManager.Instance != null)
+                {
+                    var sr = GetComponentInChildren<SpriteRenderer>();
+                    Color burstColor = sr != null ? sr.color : new Color(0f, 1f, 1f);
+                    TypeStrike.Effects.EffectsManager.Instance.SpawnDebrisBurst(transform.position, burstColor);
+                }
+
                 OnShipDestroyed?.Invoke(ScoreValue);
                 gameObject.SetActive(false);
             }

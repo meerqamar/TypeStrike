@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: RaiderData
   m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Data.EnemyData
   enemyName: Raider
-  prefab: {fileID: 1954509520746608336, guid: 91efa04bece605e4396501e4e1432a79, type: 3}
+  prefab: {fileID: 3549539545661929774, guid: 15b57a7eaf12e3c46a4a62cdbfff8181, type: 3}
   baseDamage: 1
   scoreValue: 60
   moveSpeed: 1.5

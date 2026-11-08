@@ -5,8 +5,8 @@ namespace TypeStrike.Player
 {
     /// <summary>
     /// Player ship controller fixed at the bottom centre of the screen.
-    /// Smoothly rotates to track the currently locked enemy ship, and returns to
-    /// an upright orientation when no enemy is locked.
+    /// Smoothly rotates to track the currently locked enemy ship, renders a tactical neon lock-on tracer line,
+    /// fires glowing laser bolts with tactile muzzle recoil, and returns to upright orientation when unlocked.
     /// </summary>
     public class PlayerShip : MonoBehaviour
     {
@@ -18,8 +18,53 @@ namespace TypeStrike.Player
         [SerializeField] private float rotationSpeed = 720f; // Degrees per second
         [SerializeField] private float defaultAngle = 0f;
 
+        private Vector3 _basePosition;
+        private Vector3 _recoilOffset;
+        private LineRenderer _tracerLine;
+
         public float RotationSpeed => rotationSpeed;
         public float DefaultAngle => defaultAngle;
+
+        private void Awake()
+        {
+            _basePosition = transform.position;
+
+            if (typingInput == null)
+            {
+                typingInput = FindAnyObjectByType<TypingInput>();
+            }
+
+            SetupTracerLine();
+        }
+
+        private void SetupTracerLine()
+        {
+            _tracerLine = GetComponent<LineRenderer>();
+            if (_tracerLine == null)
+            {
+                _tracerLine = gameObject.AddComponent<LineRenderer>();
+            }
+
+            _tracerLine.startWidth = 0.035f;
+            _tracerLine.endWidth = 0.035f;
+            _tracerLine.positionCount = 2;
+            _tracerLine.useWorldSpace = true;
+
+            // Faint neon cyan targeting tracer
+            Color startColor = new Color(0f, 1f, 1f, 0.45f);
+            Color endColor = new Color(0f, 1f, 1f, 0.15f);
+            _tracerLine.startColor = startColor;
+            _tracerLine.endColor = endColor;
+
+            // Simple unlit material for line
+            var shader = Shader.Find("Sprites/Default");
+            if (shader != null)
+            {
+                _tracerLine.material = new Material(shader);
+            }
+            _tracerLine.sortingOrder = 30;
+            _tracerLine.enabled = false;
+        }
 
         private void OnEnable()
         {
@@ -29,11 +74,23 @@ namespace TypeStrike.Player
         private void OnDisable()
         {
             TypingInput.OnLetterTyped -= HandleLetterTyped;
+            if (_tracerLine != null)
+            {
+                _tracerLine.enabled = false;
+            }
         }
 
         private void HandleLetterTyped(char letter, bool correct)
         {
-            if (!correct || typingInput == null || !typingInput.HasActiveLock || typingInput.LockedShip == null)
+            if (!correct)
+                return;
+
+            if (typingInput == null)
+            {
+                typingInput = FindAnyObjectByType<TypingInput>();
+            }
+
+            if (typingInput == null || !typingInput.HasActiveLock || typingInput.LockedShip == null)
                 return;
 
             if (Infrastructure.PoolManager.Instance != null)
@@ -41,20 +98,54 @@ namespace TypeStrike.Player
                 Bolt bolt = Infrastructure.PoolManager.Instance.GetBolt();
                 if (bolt != null)
                 {
-                    Vector2 startPos = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+                    // Fire cleanly from the forward tip/nose of the ship
+                    Vector2 startPos = firePoint != null 
+                        ? (Vector2)firePoint.position 
+                        : (Vector2)transform.position + (Vector2)(transform.up * 0.8f);
+
                     bolt.Launch(startPos, typingInput.LockedShip.transform.position);
+
+                    // Tactile muzzle recoil kickback
+                    _recoilOffset -= transform.up * 0.08f;
                 }
             }
         }
 
         private void Update()
         {
+            // 1. Smooth Ship Rotation to Track Locked Enemy
             Quaternion targetRotation = GetTargetRotation();
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation,
                 targetRotation,
                 rotationSpeed * Time.deltaTime
             );
+
+            // 2. Muzzle Recoil Recovery Spring
+            _recoilOffset = Vector3.Lerp(_recoilOffset, Vector3.zero, Time.deltaTime * 15f);
+            transform.position = _basePosition + _recoilOffset;
+
+            // 3. Update Tactical Lock-On Tracer Line
+            UpdateLockOnTracer();
+        }
+
+        private void UpdateLockOnTracer()
+        {
+            if (_tracerLine == null) return;
+
+            if (typingInput != null && typingInput.HasActiveLock && typingInput.LockedShip != null)
+            {
+                _tracerLine.enabled = true;
+                Vector3 muzzlePos = firePoint != null ? firePoint.position : transform.position + transform.up * 0.8f;
+                Vector3 targetPos = typingInput.LockedShip.transform.position;
+
+                _tracerLine.SetPosition(0, muzzlePos);
+                _tracerLine.SetPosition(1, targetPos);
+            }
+            else
+            {
+                _tracerLine.enabled = false;
+            }
         }
 
         private Quaternion GetTargetRotation()

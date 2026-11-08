@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CruiserData
   m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Data.EnemyData
   enemyName: Shielded Cruiser
-  prefab: {fileID: 1954509520746608336, guid: 91efa04bece605e4396501e4e1432a79, type: 3}
+  prefab: {fileID: 1504578736645924720, guid: 9f700630044c8d246b49548daf44fc9e, type: 3}
   baseDamage: 1
   scoreValue: 100
   moveSpeed: 0.9

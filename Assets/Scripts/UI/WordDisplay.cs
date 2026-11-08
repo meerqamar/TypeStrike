@@ -65,6 +65,18 @@ namespace TypeStrike.UI
             string remainingHex = ColorUtility.ToHtmlStringRGB(remainingColor);
 
             textComponent.text = BuildProgressMarkup(word, typedCount, typedHex, remainingHex);
+
+            // Punch scale feedback on keystroke for tactile arcade feel
+            transform.localScale = Vector3.one * 1.25f;
+        }
+
+        private void Update()
+        {
+            // Smoothly ease back to default scale after keystroke punch
+            if (transform.localScale.x > 1.0f)
+            {
+                transform.localScale = Vector3.MoveTowards(transform.localScale, Vector3.one, Time.deltaTime * 3f);
+            }
         }
 
         /// <summary>
