@@ -85,13 +85,21 @@ namespace TypeStrike.Player
         private void OnEnable()
         {
             TypingInput.OnLetterTyped += HandleLetterTyped;
+            EnemyShip.OnShipDestroyed += HandleShipDestroyed;
             EscortPod.OnPodDocked += OnPodDocked;
         }
 
         private void OnDisable()
         {
             TypingInput.OnLetterTyped -= HandleLetterTyped;
+            EnemyShip.OnShipDestroyed -= HandleShipDestroyed;
             EscortPod.OnPodDocked -= OnPodDocked;
+        }
+
+        private void HandleShipDestroyed(int points)
+        {
+            // +10 charge per completed enemy word per AGENTS.md
+            OnCleanWordCompleted();
         }
 
         private void HandleLetterTyped(char c, bool correct)

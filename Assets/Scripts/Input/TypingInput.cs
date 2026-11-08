@@ -164,6 +164,9 @@ namespace TypeStrike.Input
             _lockedShip.OnLetterMatched(0);
             _lockedShip.OnUnlocked();
             _lockedShip = null;
+
+            // -10 Charge penalty on manual cancel per AGENTS.md
+            TypeStrike.Player.ChargeMeter.Instance?.OnLockCancelled();
         }
 
         /// <summary>
