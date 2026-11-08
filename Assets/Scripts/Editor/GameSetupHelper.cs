@@ -121,6 +121,9 @@ namespace TypeStrike.Editor
                 canvasGO.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             }
 
+            // Ensure Canvas Scale is strictly (1, 1, 1)
+            canvas.transform.localScale = Vector3.one;
+
             // Ensure EventSystem exists
             if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
             {
