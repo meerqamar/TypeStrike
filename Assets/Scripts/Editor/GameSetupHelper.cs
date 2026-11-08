@@ -4,6 +4,7 @@ using UnityEditor;
 using TMPro;
 using TypeStrike.Core;
 using TypeStrike.Data;
+using TypeStrike.Effects;
 using TypeStrike.Enemies;
 using TypeStrike.Infrastructure;
 using TypeStrike.Player;
@@ -105,7 +106,7 @@ namespace TypeStrike.Editor
         public static void AutoSetupScene()
         {
             // 1. Setup Canvas & HUD Texts
-            var canvas = Object.FindFirstObjectByType<Canvas>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
             if (canvas == null)
             {
                 var canvasGO = new GameObject("HUD_Canvas");
@@ -121,7 +122,7 @@ namespace TypeStrike.Editor
             }
 
             // Ensure EventSystem exists
-            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
             {
                 var esGO = new GameObject("EventSystem");
                 esGO.AddComponent<UnityEngine.EventSystems.EventSystem>();
