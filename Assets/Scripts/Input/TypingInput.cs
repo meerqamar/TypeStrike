@@ -59,6 +59,12 @@ namespace TypeStrike.Input
             {
                 _inputHandler.ExecuteCommand(new ShowHelpCommand());
             }
+
+            // Space triggers Charge Burst via ChargeBurstCommand (requires 100% Charge)
+            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                _inputHandler.ExecuteCommand(new ChargeBurstCommand());
+            }
         }
 
         private void OnTextInputReceived(char c)
