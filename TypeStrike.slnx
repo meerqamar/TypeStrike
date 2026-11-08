@@ -2,5 +2,6 @@
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="TypeStrike.Runtime.csproj" />
   <Project Path="TypeStrike.Tests.csproj" />
+  <Project Path="TypeStrike.Editor.csproj" />
   <Project Path="Unity.2D.Welcome.csproj" />
 </Solution>
