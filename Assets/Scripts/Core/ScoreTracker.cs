@@ -48,6 +48,8 @@ namespace TypeStrike.Core
             EnemyShip.OnShipDestroyed += HandleShipDestroyed;
             GameManager.OnGameOver += HandleGameOver;
             ShieldedCruiser.OnShotAbsorbed += HandleShotAbsorbed;
+            EscortPod.OnAllyDestroyed += HandleAllyDestroyed;
+            EscortPod.OnPodDocked += HandlePodDocked;
         }
 
         private void OnDisable()
@@ -57,6 +59,8 @@ namespace TypeStrike.Core
             EnemyShip.OnShipDestroyed -= HandleShipDestroyed;
             GameManager.OnGameOver -= HandleGameOver;
             ShieldedCruiser.OnShotAbsorbed -= HandleShotAbsorbed;
+            EscortPod.OnAllyDestroyed -= HandleAllyDestroyed;
+            EscortPod.OnPodDocked -= HandlePodDocked;
         }
 
         private void Update()
@@ -98,6 +102,18 @@ namespace TypeStrike.Core
         {
             _calculator.RegisterShotAbsorbed();
             OnComboChanged?.Invoke(_calculator.ComboMultiplier);
+        }
+
+        private void HandleAllyDestroyed()
+        {
+            _calculator.RegisterAllyDestroyed();
+            OnComboChanged?.Invoke(_calculator.ComboMultiplier);
+        }
+
+        private void HandlePodDocked()
+        {
+            _calculator.AddBonusPoints(EscortPod.DockBonusPoints);
+            OnScoreChanged?.Invoke(_calculator.Score);
         }
 
         /// <summary>

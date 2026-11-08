@@ -53,6 +53,12 @@ namespace TypeStrike.Input
             {
                 _inputHandler.ExecuteCommand(new CancelLockCommand(this));
             }
+
+            // F1 toggles the Boolean Protocol Help overlay via ShowHelpCommand
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+            {
+                _inputHandler.ExecuteCommand(new ShowHelpCommand());
+            }
         }
 
         private void OnTextInputReceived(char c)

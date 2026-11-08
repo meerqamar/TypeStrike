@@ -63,6 +63,7 @@ namespace TypeStrike.Core
             // memory leaks and dangling handlers across scene loads.
             EnemyShip.OnReachedBase += OnEnemyReachedBase;
             _hullTracker.OnHullChanged += HandleHullChanged;
+            EscortPod.OnAllyDestroyed += HandleAllyDestroyed;
         }
 
         private void OnDisable()
@@ -70,6 +71,7 @@ namespace TypeStrike.Core
             // Always unsubscribe from static events in OnDisable
             EnemyShip.OnReachedBase -= OnEnemyReachedBase;
             _hullTracker.OnHullChanged -= HandleHullChanged;
+            EscortPod.OnAllyDestroyed -= HandleAllyDestroyed;
 
             // Safeguard: Ensure Time.timeScale is restored if object is disabled while paused
             if (_stateMachine != null && _stateMachine.CurrentState == GameFlowState.Paused)
@@ -118,6 +120,19 @@ namespace TypeStrike.Core
         {
             bool lethal = _hullTracker.TakeDamage(damage);
             Debug.Log($"[GameManager] Base Breach! Hull: {CurrentHull}/{MaxHull}");
+            if (lethal)
+            {
+                HandleHullDepleted();
+            }
+        }
+
+        /// <summary>
+        /// Handles friendly fire penalties when player destroys an EscortPod (Rule 3).
+        /// </summary>
+        private void HandleAllyDestroyed()
+        {
+            bool lethal = _hullTracker.TakeDamage(1);
+            Debug.Log($"[GameManager] Ally Destroyed! Friendly fire penalty: -1 Hull. Current Hull: {CurrentHull}/{MaxHull}");
             if (lethal)
             {
                 HandleHullDepleted();

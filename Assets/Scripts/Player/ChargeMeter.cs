@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using TypeStrike.Input;
+using TypeStrike.Enemies;
 
 namespace TypeStrike.Player
 {
@@ -84,11 +85,13 @@ namespace TypeStrike.Player
         private void OnEnable()
         {
             TypingInput.OnLetterTyped += HandleLetterTyped;
+            EscortPod.OnPodDocked += OnPodDocked;
         }
 
         private void OnDisable()
         {
             TypingInput.OnLetterTyped -= HandleLetterTyped;
+            EscortPod.OnPodDocked -= OnPodDocked;
         }
 
         private void HandleLetterTyped(char c, bool correct)
