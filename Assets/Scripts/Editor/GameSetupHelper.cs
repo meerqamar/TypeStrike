@@ -253,9 +253,17 @@ namespace TypeStrike.Editor
         {
             var child = parent.Find(name);
             GameObject go;
+
+            if (child != null && child.GetComponent<RectTransform>() == null)
+            {
+                // Destroy old GameObject if it lacks RectTransform
+                Object.DestroyImmediate(child.gameObject);
+                child = null;
+            }
+
             if (child == null)
             {
-                go = new GameObject(name);
+                go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
                 go.transform.SetParent(parent, false);
             }
             else
@@ -263,14 +271,19 @@ namespace TypeStrike.Editor
                 go = child.gameObject;
             }
 
-            var rect = go.GetComponent<RectTransform>() ?? go.AddComponent<RectTransform>();
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;
             rect.pivot = pivot;
             rect.anchoredPosition = anchoredPos;
             rect.sizeDelta = size;
 
-            var tmp = go.GetComponent<TextMeshProUGUI>() ?? go.AddComponent<TextMeshProUGUI>();
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            if (tmp == null)
+            {
+                tmp = go.AddComponent<TextMeshProUGUI>();
+            }
+
             tmp.text = initialText;
             tmp.fontSize = fontSize;
             tmp.alignment = alignment;
