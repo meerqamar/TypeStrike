@@ -149,7 +149,15 @@ namespace TypeStrike.Waves
 
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.OnWaveCleared(wavesRemain);
+                if (wavesRemain)
+                {
+                    GameManager.Instance.OnWaveCleared(true);
+                }
+                else
+                {
+                    // All waves completed: Victory!
+                    GameManager.Instance.HandleGameWon();
+                }
             }
 
             if (wavesRemain)

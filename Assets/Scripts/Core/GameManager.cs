@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TypeStrike.Enemies;
+using TypeStrike.Waves;
 
 namespace TypeStrike.Core
 {
@@ -214,6 +215,13 @@ namespace TypeStrike.Core
             if (_stateMachine.BreakFinished())
             {
                 TransitionTo(prevState, CurrentState);
+
+                // Automatically kick off the next wave in WaveDirector
+                if (WaveDirector.Instance != null)
+                {
+                    WaveDirector.Instance.StartWave(WaveDirector.Instance.CurrentWaveIndex);
+                }
+
                 return true;
             }
             return false;

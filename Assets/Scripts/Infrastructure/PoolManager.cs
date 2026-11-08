@@ -63,17 +63,26 @@ namespace TypeStrike.Infrastructure
 
         private void OnGetBolt(Bolt bolt)
         {
-            bolt.gameObject.SetActive(true);
+            if (bolt != null && bolt.gameObject != null)
+            {
+                bolt.gameObject.SetActive(true);
+            }
         }
 
         private void OnReleaseBolt(Bolt bolt)
         {
-            bolt.gameObject.SetActive(false);
+            if (bolt != null && bolt.gameObject != null)
+            {
+                bolt.gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroyBolt(Bolt bolt)
         {
-            Destroy(bolt.gameObject);
+            if (bolt != null && bolt.gameObject != null)
+            {
+                Destroy(bolt.gameObject);
+            }
         }
 
         /// <summary>
@@ -81,7 +90,29 @@ namespace TypeStrike.Infrastructure
         /// </summary>
         public Bolt GetBolt()
         {
-            return _boltPool != null ? _boltPool.Get() : null;
+            if (_boltPool == null)
+                return null;
+
+            Bolt bolt = null;
+            try
+            {
+                bolt = _boltPool.Get();
+            }
+            catch (System.Exception)
+            {
+                bolt = null;
+            }
+
+            if (bolt == null || bolt.gameObject == null)
+            {
+                bolt = CreateBolt();
+                if (bolt != null && bolt.gameObject != null)
+                {
+                    bolt.gameObject.SetActive(true);
+                }
+            }
+
+            return bolt;
         }
 
         /// <summary>
@@ -89,11 +120,14 @@ namespace TypeStrike.Infrastructure
         /// </summary>
         public void ReleaseBolt(Bolt bolt)
         {
-            if (_boltPool != null && bolt != null)
+            if (bolt == null || bolt.gameObject == null)
+                return;
+
+            if (_boltPool != null)
             {
                 _boltPool.Release(bolt);
             }
-            else if (bolt != null)
+            else
             {
                 bolt.gameObject.SetActive(false);
             }

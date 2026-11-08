@@ -35,9 +35,15 @@ namespace TypeStrike.Player
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
 
+        private void OnDisable()
+        {
+            _isFlying = false;
+            _onImpact = null;
+        }
+
         private void Update()
         {
-            if (!_isFlying)
+            if (!_isFlying || this == null)
                 return;
 
             transform.position = Vector2.MoveTowards(
