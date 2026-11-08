@@ -44,6 +44,7 @@ namespace TypeStrike.Enemies
         public virtual bool IsOnScreen => true;
 
         public virtual string Word => word;
+        public WordDisplay WordDisplayComponent => wordDisplay;
         public abstract int BaseDamage { get; }
         public abstract int ScoreValue { get; }
 

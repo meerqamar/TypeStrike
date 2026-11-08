@@ -47,6 +47,7 @@ namespace TypeStrike.Core
             TypingInput.OnLetterTyped += HandleLetterTyped;
             EnemyShip.OnShipDestroyed += HandleShipDestroyed;
             GameManager.OnGameOver += HandleGameOver;
+            ShieldedCruiser.OnShotAbsorbed += HandleShotAbsorbed;
         }
 
         private void OnDisable()
@@ -55,6 +56,7 @@ namespace TypeStrike.Core
             TypingInput.OnLetterTyped -= HandleLetterTyped;
             EnemyShip.OnShipDestroyed -= HandleShipDestroyed;
             GameManager.OnGameOver -= HandleGameOver;
+            ShieldedCruiser.OnShotAbsorbed -= HandleShotAbsorbed;
         }
 
         private void Update()
@@ -90,6 +92,12 @@ namespace TypeStrike.Core
         {
             // Broadcast final stats
             OnStatsChanged?.Invoke(_calculator.WPM, _calculator.AccuracyPercentage);
+        }
+
+        private void HandleShotAbsorbed()
+        {
+            _calculator.RegisterShotAbsorbed();
+            OnComboChanged?.Invoke(_calculator.ComboMultiplier);
         }
 
         /// <summary>
