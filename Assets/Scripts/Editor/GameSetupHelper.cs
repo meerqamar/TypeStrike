@@ -251,6 +251,169 @@ namespace TypeStrike.Editor
             Debug.Log("[GameSetupHelper] Scene Auto-Setup completed successfully!");
         }
 
+        [MenuItem("TypeStrike/3. Apply Arcade Sci-Fi Polish (Theme & Ships)")]
+        public static void ApplyArcadePolish()
+        {
+            // 1. Deep Space Camera Background
+            var cam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+            if (cam != null)
+            {
+                cam.backgroundColor = new Color(0.04f, 0.06f, 0.11f, 1f); // Deep Space Black/Navy
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                EditorUtility.SetDirty(cam);
+            }
+
+            // 2. Polish Player Ship Sprite
+            var player = GameObject.Find("PlayerShip");
+            if (player != null)
+            {
+                var sr = player.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.color = new Color(0.0f, 0.9f, 1.0f); // Glowing Neon Cyan
+                }
+            }
+
+            // 3. Fix ScoutEnemy Prefab (Fix overlap: position at (0,0), text at (0, 0.85))
+            string scoutPath = "Assets/Prefabs/ScoutEnemy.prefab";
+            var scoutGO = PrefabUtility.LoadPrefabContents(scoutPath);
+            if (scoutGO != null)
+            {
+                ConfigureShipVisuals(scoutGO, new Color(1.0f, 0.25f, 0.35f), new Vector3(0.5f, 0.5f, 1f)); // Crimson Red
+                PrefabUtility.SaveAsPrefabAsset(scoutGO, scoutPath);
+                PrefabUtility.UnloadPrefabContents(scoutGO);
+            }
+
+            // 4. Create Raider Prefab (Fast, Amber/Orange)
+            CreateOrUpdateEnemyPrefab<Raider>("Assets/Prefabs/RaiderEnemy.prefab", scoutPath,
+                new Color(1.0f, 0.65f, 0.0f), new Vector3(0.55f, 0.55f, 1f), "RaiderData");
+
+            // 5. Create Tank Prefab (Heavy, Steel Blue/Bronze, Larger)
+            CreateOrUpdateEnemyPrefab<Tank>("Assets/Prefabs/TankEnemy.prefab", scoutPath,
+                new Color(0.6f, 0.7f, 0.85f), new Vector3(0.8f, 0.8f, 1f), "TankData");
+
+            // 6. Create Shielded Cruiser Prefab (Deep Blue with Shield)
+            CreateOrUpdateEnemyPrefab<ShieldedCruiser>("Assets/Prefabs/ShieldedCruiserEnemy.prefab", scoutPath,
+                new Color(0.1f, 0.5f, 1.0f), new Vector3(0.7f, 0.7f, 1f), "CruiserData");
+
+            // 7. Create Escort Pod Prefab (Emerald Green Ally!)
+            CreateOrUpdateEnemyPrefab<EscortPod>("Assets/Prefabs/EscortPodAlly.prefab", scoutPath,
+                new Color(0.0f, 1.0f, 0.5f), new Vector3(0.5f, 0.5f, 1f), "EscortPodData");
+
+            // 8. Polish BoltPrefab
+            string boltPath = "Assets/Prefabs/BoltPrefab.prefab";
+            var boltGO = PrefabUtility.LoadPrefabContents(boltPath);
+            if (boltGO != null)
+            {
+                var sr = boltGO.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.color = new Color(0.0f, 1.0f, 1.0f); // Bright Laser Cyan
+                }
+                boltGO.transform.localScale = new Vector3(0.15f, 0.5f, 1f);
+                PrefabUtility.SaveAsPrefabAsset(boltGO, boltPath);
+                PrefabUtility.UnloadPrefabContents(boltGO);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+                UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
+            );
+
+            EditorUtility.DisplayDialog(
+                "Arcade Sci-Fi Polish Applied! ✨🚀",
+                "• Background set to Deep Space Dark Navy (#0B0F1C)\n" +
+                "• Word positions centered cleanly ABOVE ships (no overlapping)\n" +
+                "• Distinct colored enemy ships:\n" +
+                "   - Scout: Crimson Red (#FF3355)\n" +
+                "   - Raider: Amber Gold (#FFAA00)\n" +
+                "   - Tank: Armored Steel (#8899AA)\n" +
+                "   - Cruiser: Shield Blue (#00A2FF)\n" +
+                "   - Escort Pod: Emerald Green Ally (#00FF88)\n" +
+                "• Player Ship & Lasers set to Neon Cyan!\n\n" +
+                "Press Play (▶️) to enjoy the arcade typing experience!",
+                "Awesome!"
+            );
+
+            Debug.Log("[GameSetupHelper] Arcade polish applied successfully!");
+        }
+
+        private static void ConfigureShipVisuals(GameObject shipGO, Color shipColor, Vector3 shipScale)
+        {
+            var visual = shipGO.transform.Find("Visual");
+            if (visual != null)
+            {
+                visual.localPosition = Vector3.zero; // Fix offset
+                visual.localScale = shipScale;
+                var sr = visual.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.color = shipColor;
+                }
+            }
+
+            var wordDisp = shipGO.transform.Find("WordDisplay");
+            if (wordDisp != null)
+            {
+                var rect = wordDisp.GetComponent<RectTransform>();
+                if (rect != null)
+                {
+                    rect.anchoredPosition = new Vector2(0f, 0.95f); // Position clearly ABOVE ship
+                    rect.sizeDelta = new Vector2(6f, 1.2f);
+                }
+
+                var tmp = wordDisp.GetComponent<TextMeshPro>();
+                if (tmp != null)
+                {
+                    tmp.fontSize = 5.5f;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = Color.white;
+                }
+            }
+        }
+
+        private static void CreateOrUpdateEnemyPrefab<TScript>(string newPrefabPath, string sourcePrefabPath,
+            Color shipColor, Vector3 shipScale, string targetDataAssetName) where TScript : EnemyShip
+        {
+            var go = PrefabUtility.LoadPrefabContents(sourcePrefabPath);
+            if (go == null) return;
+
+            // Remove existing enemy script (e.g. Scout) and attach new one
+            var existing = go.GetComponent<EnemyShip>();
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing);
+            }
+
+            var newScript = go.AddComponent<TScript>();
+            var wordDispComponent = go.GetComponentInChildren<WordDisplay>();
+
+            // Wire serialized fields on new script
+            var so = new SerializedObject(newScript);
+            so.FindProperty("wordDisplay").objectReferenceValue = wordDispComponent;
+            so.ApplyModifiedProperties();
+
+            // Configure visual & word positioning
+            ConfigureShipVisuals(go, shipColor, shipScale);
+
+            // Save new prefab
+            var savedPrefab = PrefabUtility.SaveAsPrefabAsset(go, newPrefabPath);
+            PrefabUtility.UnloadPrefabContents(go);
+
+            // Link to EnemyData asset in Assets/Data/
+            string dataPath = $"{DataFolder}/{targetDataAssetName}.asset";
+            var data = AssetDatabase.LoadAssetAtPath<EnemyData>(dataPath);
+            if (data != null && savedPrefab != null)
+            {
+                var soData = new SerializedObject(data);
+                soData.FindProperty("prefab").objectReferenceValue = savedPrefab;
+                soData.ApplyModifiedProperties();
+            }
+        }
+
         private static TMP_Text GetOrCreateTMPText(Transform parent, string name, string initialText, float fontSize,
             Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 size, TextAlignmentOptions alignment)
         {
