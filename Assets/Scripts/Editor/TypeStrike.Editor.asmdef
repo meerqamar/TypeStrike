@@ -3,7 +3,8 @@
   "rootNamespace": "TypeStrike.Editor",
   "references": [
     "TypeStrike.Runtime",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"
