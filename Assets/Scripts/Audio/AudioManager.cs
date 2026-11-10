@@ -68,6 +68,8 @@ namespace TypeStrike.Audio
         [SerializeField] private AudioClip victoryClip;
 
         [Header("Tactile Gameplay SFX Clips")]
+        [Tooltip("Played when an enemy ship breaches the base line (deals hull damage).")]
+        [SerializeField] private AudioClip baseBreachClip;
         [SerializeField] private AudioClip letterCorrectClip;
         [SerializeField] private AudioClip letterTypoClip;
         [SerializeField] private AudioClip shipExplosionClip;
@@ -129,6 +131,7 @@ namespace TypeStrike.Audio
             if (victoryClip == null) victoryClip = CreateVictoryClip();
             if (gameOverClip == null) gameOverClip = CreateGameOverClip();
             if (chargeFullClip == null) chargeFullClip = CreateChargeFullClip();
+            if (baseBreachClip == null) baseBreachClip = CreateBaseBreachClip();
         }
 
         private void StartArcadeMusic()
@@ -154,6 +157,7 @@ namespace TypeStrike.Audio
         {
             TypingInput.OnLetterTyped += HandleLetterTyped;
             EnemyShip.OnShipDestroyed += HandleShipDestroyed;
+            EnemyShip.OnReachedBase += HandleReachedBase;
             ShieldedCruiser.OnShotAbsorbed += HandleShotAbsorbed;
             EscortPod.OnAllyDestroyed += HandleAllyDestroyed;
             EscortPod.OnPodDocked += HandlePodDocked;
@@ -168,6 +172,7 @@ namespace TypeStrike.Audio
         {
             TypingInput.OnLetterTyped -= HandleLetterTyped;
             EnemyShip.OnShipDestroyed -= HandleShipDestroyed;
+            EnemyShip.OnReachedBase -= HandleReachedBase;
             ShieldedCruiser.OnShotAbsorbed -= HandleShotAbsorbed;
             EscortPod.OnAllyDestroyed -= HandleAllyDestroyed;
             EscortPod.OnPodDocked -= HandlePodDocked;
@@ -183,6 +188,9 @@ namespace TypeStrike.Audio
 
         private void HandleShipDestroyed(int points) =>
             PlayClip(shipExplosionClip);
+
+        private void HandleReachedBase(int damage) =>
+            PlayClip(baseBreachClip);
 
         private void HandleShotAbsorbed() =>
             PlayClip(shieldDeflectClip);
@@ -563,6 +571,38 @@ namespace TypeStrike.Audio
             }
 
             var clip = AudioClip.Create("ChargeFull_Proc", samples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>
+        /// Heavy hull breach alarm thud when an enemy ship crosses the base line.
+        /// </summary>
+        private AudioClip CreateBaseBreachClip()
+        {
+            float duration = 0.38f;
+            int samples = (int)(SampleRate * duration);
+            float[] data = new float[samples];
+            float phase = 0f;
+            float alarmPhase = 0f;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / SampleRate;
+
+                // 1. Heavy low-frequency sub thud (150Hz -> 38Hz)
+                float thudFreq = Mathf.Lerp(150f, 38f, t / duration);
+                phase += 2f * Mathf.PI * thudFreq / SampleRate;
+                float thud = Mathf.Sin(phase) * Mathf.Exp(-t * 10f) * 0.7f;
+
+                // 2. Harsh warning buzzer / klaxon alert tone (220Hz square wave)
+                alarmPhase += 2f * Mathf.PI * 220f / SampleRate;
+                float buzzer = Mathf.Sign(Mathf.Sin(alarmPhase)) * Mathf.Exp(-t * 6f) * 0.35f;
+
+                data[i] = Mathf.Clamp(thud + buzzer, -0.95f, 0.95f);
+            }
+
+            var clip = AudioClip.Create("BaseBreach_Proc", samples, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }

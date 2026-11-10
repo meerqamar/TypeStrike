@@ -496,6 +496,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Audio.AudioManager
   sfxSource: {fileID: 0}
   musicSource: {fileID: 0}
+  customMusicClip: {fileID: 0}
+  gameOverClip: {fileID: 8300000, guid: a7f25946294fb0f4084a8c0d20341a15, type: 3}
+  victoryClip: {fileID: 8300000, guid: 14e056c058cabf4409a159cc8535cbff, type: 3}
   letterCorrectClip: {fileID: 0}
   letterTypoClip: {fileID: 0}
   shipExplosionClip: {fileID: 0}
@@ -504,8 +507,6 @@ MonoBehaviour:
   podDockedClip: {fileID: 0}
   waveClearClip: {fileID: 0}
   bossPhaseClip: {fileID: 0}
-  victoryClip: {fileID: 0}
-  gameOverClip: {fileID: 0}
   chargeFullClip: {fileID: 0}
 --- !u!114 &319149262
 MonoBehaviour:
@@ -1382,7 +1383,7 @@ RectTransform:
   m_GameObject: {fileID: 1063867118}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 833795985}
