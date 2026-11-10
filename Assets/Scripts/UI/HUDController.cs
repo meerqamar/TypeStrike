@@ -195,8 +195,8 @@ namespace TypeStrike.UI
                 int currentHull = GameManager.Instance != null ? GameManager.Instance.CurrentHull : 7;
                 int maxHull = GameManager.Instance != null ? GameManager.Instance.MaxHull : 8;
 
-                string criticalWarning = currentHull <= 2 ? " — 🚨 CRITICAL DAMAGE!" : string.Empty;
-                _breachBannerText.text = $"<color=#FF2244><b>⚠️ BASE BREACH! -{damage} HULL  [{currentHull}/{maxHull} REMAINING]{criticalWarning} ⚠️</b></color>";
+                string criticalWarning = currentHull <= 2 ? " -- [CRITICAL DAMAGE!]" : string.Empty;
+                _breachBannerText.text = $"<color=#FF2244><b>[!] BASE BREACH! -{damage} HULL  [{currentHull}/{maxHull} REMAINING]{criticalWarning} [!]</b></color>";
                 _breachBannerText.gameObject.SetActive(true);
                 _breachBannerTimer = 2.4f;
             }

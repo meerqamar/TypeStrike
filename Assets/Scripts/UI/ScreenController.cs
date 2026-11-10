@@ -390,7 +390,7 @@ namespace TypeStrike.UI
             titleRt.sizeDelta = new Vector2(900f, 95f);
 
             var titleTmp = titleGO.GetComponent<TextMeshProUGUI>();
-            titleTmp.text = "<size=60><cspace=0.25em><color=#00FFFF><b>TYPESTRIKE</b></color></cspace></size>\n<size=13><color=#00FFAA>━━━━━━━━━━━━━  <color=#FFAA00>◆</color>  ━━━━━━━━━━━━━</color></size>";
+            titleTmp.text = "<size=60><cspace=0.25em><color=#00FFFF><b>TYPESTRIKE</b></color></cspace></size>\n<size=13><color=#00FFAA>-----------------  <color=#FFAA00>+</color>  -----------------</color></size>";
             titleTmp.alignment = TextAlignmentOptions.Center;
 
             // Directives & Controls Body Block (Left-Aligned with Badges)
@@ -416,7 +416,7 @@ namespace TypeStrike.UI
                 "  <color=#00FF88><b>[ ALLY POD ]</b></color>    Green ships are allies! Protect them; docking restores Hull & Charge\n\n" +
                 "<align=center><size=16><color=#88CCFF><b>--- MISSION CONTROLS ---</b></color></size></align>\n\n" +
                 "  <color=#FFAA00><b>[ SPACE ]</b></color>       Charge Burst — wipes lower screen (Requires 100% Charge)\n" +
-                "  <color=#88CCFF><b>[ BACKSPACE ]</b></color>   Cancel active lock-on   <color=#445566>│</color>   <color=#88CCFF><b>[ ESC ]</b></color> Pause Mission\n" +
+                "  <color=#88CCFF><b>[ BACKSPACE ]</b></color>   Cancel active lock-on   <color=#445566>|</color>   <color=#88CCFF><b>[ ESC ]</b></color> Pause Mission\n" +
                 "  <color=#88CCFF><b>[ F1 ]</b></color>          Boolean Shield Protocol guide";
 
             // Launch Button Pill at Bottom
@@ -453,7 +453,7 @@ namespace TypeStrike.UI
             promptRt.offsetMax = Vector2.zero;
 
             _launchPromptText = promptGO.GetComponent<TextMeshProUGUI>();
-            _launchPromptText.text = "<size=21><cspace=0.12em><color=#00FF88><b>▶   PRESS [ENTER] OR [SPACE] TO START   ◀</b></color></cspace></size>";
+            _launchPromptText.text = "<size=21><cspace=0.12em><color=#00FF88><b>>>   PRESS [ENTER] OR [SPACE] TO START   <<</b></color></cspace></size>";
             _launchPromptText.alignment = TextAlignmentOptions.Center;
         }
     }
