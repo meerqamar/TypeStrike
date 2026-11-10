@@ -67,8 +67,10 @@ namespace TypeStrike.Core
 
         private void Update()
         {
-            // Accumulate gameplay time for WPM calculation only during active play
-            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameFlowState.Playing)
+            // Accumulate gameplay time for WPM calculation only during active play when enemies are actually on screen
+            // Freezes WPM timer when screen is empty between spawns and between waves, preventing unfair WPM decay!
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameFlowState.Playing
+                && EnemyShip.ActiveShips != null && EnemyShip.ActiveShips.Count > 0)
             {
                 _calculator.AdvanceTime(Time.deltaTime);
                 OnStatsChanged?.Invoke(_calculator.WPM, _calculator.AccuracyPercentage);

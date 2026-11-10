@@ -133,9 +133,14 @@ namespace TypeStrike.Waves
             if (enemyFactory == null || entry.enemyData == null)
                 return;
 
-            float randomX = UnityEngine.Random.Range(minSpawnX, maxSpawnX);
-            Vector2 spawnPos = new Vector2(randomX, spawnY);
+            // Distribute across 3 distinct flight lanes (Left, Center, Right) with subtle organic jitter
+            // Prevents ships and words from overlapping/clumping, creating a clean arcade sequence!
+            float[] lanes = new float[] { -1.5f, 0f, 1.5f };
+            float baseLane = lanes[_currentSpawnIndex % lanes.Length];
+            float jitter = UnityEngine.Random.Range(-0.35f, 0.35f);
+            float spawnX = Mathf.Clamp(baseLane + jitter, minSpawnX, maxSpawnX);
 
+            Vector2 spawnPos = new Vector2(spawnX, spawnY);
             enemyFactory.SpawnEnemy(entry.enemyData, spawnPos);
         }
 

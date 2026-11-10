@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TypeStrike.Core;
+using TypeStrike.Enemies;
 using TypeStrike.Player;
 using TypeStrike.Waves;
 
@@ -23,6 +24,9 @@ namespace TypeStrike.UI
         [SerializeField] private TMP_Text waveText;
         [SerializeField] private TMP_Text statsText;
         [SerializeField] private TMP_Text chargeText;
+
+        private TextMeshProUGUI _breachBannerText;
+        private float _breachBannerTimer;
 
         #region Pure Formatting Helpers (100% Unit Test Preserved)
 
@@ -128,6 +132,26 @@ namespace TypeStrike.UI
                 var borderImg = border.AddComponent<Image>();
                 borderImg.color = new Color(0f, 0.85f, 1f, 0.45f); // Glowing cyan divider
             }
+
+            // Create Breach Warning Banner below the top bar
+            if (transform.Find("HUD_BreachBanner") == null)
+            {
+                var bannerGO = new GameObject("HUD_BreachBanner", typeof(RectTransform), typeof(TextMeshProUGUI));
+                bannerGO.transform.SetParent(transform, false);
+
+                var rt = bannerGO.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -108f);
+                rt.sizeDelta = new Vector2(900f, 50f);
+
+                _breachBannerText = bannerGO.GetComponent<TextMeshProUGUI>();
+                _breachBannerText.fontSize = 24;
+                _breachBannerText.fontStyle = FontStyles.Bold;
+                _breachBannerText.alignment = TextAlignmentOptions.Center;
+                bannerGO.SetActive(false);
+            }
         }
 
         private void OnEnable()
@@ -138,6 +162,7 @@ namespace TypeStrike.UI
             GameManager.OnHullChanged += HandleHullChanged;
             WaveDirector.OnWaveStarted += HandleWaveStarted;
             ChargeMeter.OnChargeChanged += HandleChargeMeterEvent;
+            EnemyShip.OnReachedBase += HandleReachedBase;
         }
 
         private void OnDisable()
@@ -148,6 +173,33 @@ namespace TypeStrike.UI
             GameManager.OnHullChanged -= HandleHullChanged;
             WaveDirector.OnWaveStarted -= HandleWaveStarted;
             ChargeMeter.OnChargeChanged -= HandleChargeMeterEvent;
+            EnemyShip.OnReachedBase -= HandleReachedBase;
+        }
+
+        private void Update()
+        {
+            if (_breachBannerTimer > 0f)
+            {
+                _breachBannerTimer -= Time.deltaTime;
+                if (_breachBannerTimer <= 0f && _breachBannerText != null)
+                {
+                    _breachBannerText.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private void HandleReachedBase(int damage)
+        {
+            if (_breachBannerText != null)
+            {
+                int currentHull = GameManager.Instance != null ? GameManager.Instance.CurrentHull : 7;
+                int maxHull = GameManager.Instance != null ? GameManager.Instance.MaxHull : 8;
+
+                string criticalWarning = currentHull <= 2 ? " — 🚨 CRITICAL DAMAGE!" : string.Empty;
+                _breachBannerText.text = $"<color=#FF2244><b>⚠️ BASE BREACH! -{damage} HULL  [{currentHull}/{maxHull} REMAINING]{criticalWarning} ⚠️</b></color>";
+                _breachBannerText.gameObject.SetActive(true);
+                _breachBannerTimer = 2.4f;
+            }
         }
 
         private void Start()

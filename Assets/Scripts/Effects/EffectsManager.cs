@@ -124,6 +124,30 @@ namespace TypeStrike.Effects
                     _starSpeeds[i] = depthRatio * 0.12f; // Local descent speed within backdrop
                 }
             }
+
+            // Create visible Neon Base Defense Line at the bottom breach line (Y = -3.85f)
+            if (GameObject.Find("BaseDefenseLine") == null)
+            {
+                var baseLine = new GameObject("BaseDefenseLine");
+                baseLine.transform.position = new Vector3(0f, -3.85f, 0f);
+                baseLine.transform.localScale = new Vector3(20f, 0.04f, 1f);
+
+                var sr = baseLine.AddComponent<SpriteRenderer>();
+                var tex = Texture2D.whiteTexture;
+                sr.sprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+                sr.color = new Color(0f, 0.85f, 1f, 0.65f); // Glowing cyan energy barrier
+                sr.sortingOrder = 20;
+
+                // Subtle red danger glow beneath the line
+                var glow = new GameObject("DangerGlow");
+                glow.transform.SetParent(baseLine.transform, false);
+                glow.transform.localPosition = new Vector3(0f, -0.6f, 0f);
+                glow.transform.localScale = new Vector3(1f, 1.2f, 1f);
+                var glowSr = glow.AddComponent<SpriteRenderer>();
+                glowSr.sprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+                glowSr.color = new Color(1f, 0.2f, 0.3f, 0.25f);
+                glowSr.sortingOrder = 19;
+            }
         }
 
         private void OnEnable()
@@ -192,8 +216,8 @@ namespace TypeStrike.Effects
 
         private void HandleReachedBase(int damage)
         {
-            float mag = ScreenShakeLogic.CalculateShakeMagnitude(damage);
-            TriggerShake(ScreenShakeLogic.BaseShakeDuration, mag);
+            float mag = ScreenShakeLogic.CalculateShakeMagnitude(damage * 1.5f);
+            TriggerShake(ScreenShakeLogic.BaseShakeDuration * 1.3f, mag);
         }
 
         private void HandleShipDestroyed(int points)
