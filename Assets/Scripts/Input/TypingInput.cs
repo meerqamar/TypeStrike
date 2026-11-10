@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TypeStrike.Core;
 using TypeStrike.Enemies;
 using TypeStrike.Logic;
 
@@ -48,16 +49,22 @@ namespace TypeStrike.Input
 
         private void Update()
         {
+            // F1 toggles the Boolean Protocol Help overlay via ShowHelpCommand (available anytime)
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+            {
+                _inputHandler.ExecuteCommand(new ShowHelpCommand());
+            }
+
+            // In-game commands only execute while in Playing state
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameFlowState.Playing)
+            {
+                return;
+            }
+
             // Backspace cancels active lock-on via CancelLockCommand (detected in Update, not in onTextInput)
             if (Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame)
             {
                 _inputHandler.ExecuteCommand(new CancelLockCommand(this));
-            }
-
-            // F1 toggles the Boolean Protocol Help overlay via ShowHelpCommand
-            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
-            {
-                _inputHandler.ExecuteCommand(new ShowHelpCommand());
             }
 
             // Space triggers Charge Burst via ChargeBurstCommand (requires 100% Charge)
@@ -71,6 +78,10 @@ namespace TypeStrike.Input
         {
             // Only forward alphabetic characters; ignore spaces, Enter, Tab, numbers, and punctuation
             if (!char.IsLetter(c))
+                return;
+
+            // Do not process typing or record typos outside active Playing state (e.g. on Welcome screen or Pause)
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameFlowState.Playing)
                 return;
 
             _inputHandler.ExecuteCommand(new TypeLetterCommand(this, c));

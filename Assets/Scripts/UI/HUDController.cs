@@ -152,6 +152,11 @@ namespace TypeStrike.UI
 
         private void Start()
         {
+            if (transform.localScale == Vector3.zero)
+            {
+                transform.localScale = Vector3.one;
+            }
+
             int initialScore = ScoreTracker.Instance != null ? ScoreTracker.Instance.Score : 0;
             int initialCombo = ScoreTracker.Instance != null ? ScoreTracker.Instance.ComboMultiplier : 1;
             int initialHull = GameManager.Instance != null ? GameManager.Instance.CurrentHull : 8;

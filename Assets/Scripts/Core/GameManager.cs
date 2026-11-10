@@ -84,8 +84,8 @@ namespace TypeStrike.Core
 
         private void Start()
         {
-            // Auto-start into Playing state for testing in SampleScene
-            StartGame();
+            // Game begins in Menu state; ScreenController displays the Welcome Screen.
+            // StartGame() is called when the player presses Enter or Space to launch the mission.
         }
 
         private void Update()

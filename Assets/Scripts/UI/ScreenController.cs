@@ -17,6 +17,7 @@ namespace TypeStrike.UI
         public static ScreenController Instance { get; private set; }
 
         [Header("Modal Panels")]
+        [SerializeField] private GameObject welcomePanel;
         [SerializeField] private GameObject helpPanel;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject gameOverPanel;
@@ -26,6 +27,7 @@ namespace TypeStrike.UI
         private TextMeshProUGUI _debriefTitleText;
         private TextMeshProUGUI _debriefStatsText;
 
+        public bool IsWelcomeVisible => welcomePanel != null && welcomePanel.activeSelf;
         public bool IsHelpVisible => helpPanel != null && helpPanel.activeSelf;
         public bool IsPauseVisible => pausePanel != null && pausePanel.activeSelf;
         public bool IsGameOverVisible => gameOverPanel != null && gameOverPanel.activeSelf;
@@ -39,6 +41,36 @@ namespace TypeStrike.UI
                 return;
             }
             Instance = this;
+        }
+
+        private void Start()
+        {
+            // If starting in Menu state, show the TypeStrike Welcome Screen
+            if (GameManager.Instance == null || GameManager.Instance.CurrentState == GameFlowState.Menu)
+            {
+                ShowWelcomeScreen();
+            }
+        }
+
+        public void ShowWelcomeScreen()
+        {
+            if (welcomePanel == null)
+            {
+                CreateRuntimeWelcomePanel();
+            }
+
+            if (welcomePanel != null)
+            {
+                welcomePanel.SetActive(true);
+            }
+        }
+
+        public void HideWelcomeScreen()
+        {
+            if (welcomePanel != null)
+            {
+                welcomePanel.SetActive(false);
+            }
         }
 
         private void OnEnable()
@@ -55,7 +87,22 @@ namespace TypeStrike.UI
 
         private void Update()
         {
-            // If Game Over or Victory debrief is showing, allow player to press Enter or Space to restart
+            // 1. If Welcome panel is showing, allow player to press Enter or Space to launch mission
+            if (welcomePanel != null && welcomePanel.activeSelf && Keyboard.current != null)
+            {
+                if (Keyboard.current.enterKey.wasPressedThisFrame ||
+                    Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                    Keyboard.current.spaceKey.wasPressedThisFrame)
+                {
+                    HideWelcomeScreen();
+                    if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameFlowState.Menu)
+                    {
+                        GameManager.Instance.StartGame();
+                    }
+                }
+            }
+
+            // 2. If Game Over or Victory debrief is showing, allow player to press Enter or Space to restart
             if (_isDebriefVisible && Keyboard.current != null)
             {
                 if (Keyboard.current.enterKey.wasPressedThisFrame ||
@@ -272,6 +319,91 @@ namespace TypeStrike.UI
                 "<b>[SPACE]</b>: Charge Burst (Kills lower-screen enemies at 100% Charge)\n" +
                 "<b>[BACKSPACE]</b>: Cancel current lock-on\n" +
                 "<b>[F1]</b>: Close this overlay";
+        }
+
+        private void CreateRuntimeWelcomePanel()
+        {
+            var canvas = FindAnyObjectByType<Canvas>();
+            if (canvas == null) return;
+
+            // Full-screen semi-transparent backdrop
+            welcomePanel = new GameObject("WelcomeModalPanel", typeof(RectTransform));
+            welcomePanel.transform.SetParent(canvas.transform, false);
+
+            var rt = welcomePanel.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var bgImg = welcomePanel.AddComponent<UnityEngine.UI.Image>();
+            bgImg.color = new Color(0.02f, 0.03f, 0.07f, 0.94f); // Dark translucent sci-fi backdrop
+
+            // Inner Card Container
+            var card = new GameObject("WelcomeCard", typeof(RectTransform));
+            card.transform.SetParent(welcomePanel.transform, false);
+
+            var cardRt = card.GetComponent<RectTransform>();
+            cardRt.sizeDelta = new Vector2(820f, 620f);
+            cardRt.anchoredPosition = Vector2.zero;
+
+            var cardImg = card.AddComponent<UnityEngine.UI.Image>();
+            cardImg.color = new Color(0.06f, 0.09f, 0.16f, 0.98f); // Deep navy container
+
+            // Accent Top Border Line
+            var topAccent = new GameObject("TopAccent", typeof(RectTransform));
+            topAccent.transform.SetParent(card.transform, false);
+            var topAccentRt = topAccent.GetComponent<RectTransform>();
+            topAccentRt.anchorMin = new Vector2(0f, 1f);
+            topAccentRt.anchorMax = new Vector2(1f, 1f);
+            topAccentRt.pivot = new Vector2(0.5f, 1f);
+            topAccentRt.anchoredPosition = Vector2.zero;
+            topAccentRt.sizeDelta = new Vector2(0f, 4f);
+            var topAccentImg = topAccent.AddComponent<UnityEngine.UI.Image>();
+            topAccentImg.color = new Color(0f, 0.9f, 1f, 0.9f); // Glowing Cyan
+
+            // Title Text: TYPESTRIKE (NO SUBTITLE per user request)
+            var titleGO = new GameObject("WelcomeTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleGO.transform.SetParent(card.transform, false);
+
+            var titleRt = titleGO.GetComponent<RectTransform>();
+            titleRt.anchorMin = new Vector2(0.5f, 1f);
+            titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -40f);
+            titleRt.sizeDelta = new Vector2(760f, 90f);
+
+            var titleTmp = titleGO.GetComponent<TextMeshProUGUI>();
+            titleTmp.text = "<color=#00FFFF><b>TYPESTRIKE</b></color>";
+            titleTmp.fontSize = 58;
+            titleTmp.alignment = TextAlignmentOptions.Center;
+
+            // Body Text: Directives & Controls
+            var bodyGO = new GameObject("WelcomeBody", typeof(RectTransform), typeof(TextMeshProUGUI));
+            bodyGO.transform.SetParent(card.transform, false);
+
+            var bodyRt = bodyGO.GetComponent<RectTransform>();
+            bodyRt.anchorMin = new Vector2(0.5f, 0.5f);
+            bodyRt.anchorMax = new Vector2(0.5f, 0.5f);
+            bodyRt.pivot = new Vector2(0.5f, 0.5f);
+            bodyRt.anchoredPosition = new Vector2(0f, -20f);
+            bodyRt.sizeDelta = new Vector2(740f, 380f);
+
+            var bodyTmp = bodyGO.GetComponent<TextMeshProUGUI>();
+            bodyTmp.fontSize = 21;
+            bodyTmp.lineSpacing = 12;
+            bodyTmp.alignment = TextAlignmentOptions.Center;
+            bodyTmp.color = Color.white;
+            bodyTmp.text =
+                "<color=#88CCFF><b>--- MISSION DIRECTIVES ---</b></color>\n\n" +
+                "• <b>TYPE WORDS</b> to target and fire upon descending enemy ships\n" +
+                "• <b>SHIELDED CRUISERS</b>: Vulnerable when Shield is DOWN or Charge is 100%\n" +
+                "• <b>ESCORT PODS</b>: Green allies! Do NOT shoot them; let them reach bottom\n\n" +
+                "<color=#FFAA00><b>--- CONTROLS ---</b></color>\n" +
+                "<b>[SPACE]</b> : Charge Burst (Destroys lower enemies at 100% Charge)\n" +
+                "<b>[BACKSPACE]</b> : Cancel current target lock-on\n" +
+                "<b>[F1]</b> : Boolean Shield Protocol guide  |  <b>[ESC]</b> : Pause\n\n" +
+                "<size=26><color=#00FF88><b>-- PRESS [ENTER] OR [SPACE] TO LAUNCH MISSION --</b></color></size>";
         }
     }
 }
