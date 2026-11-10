@@ -497,8 +497,9 @@ MonoBehaviour:
   sfxSource: {fileID: 0}
   musicSource: {fileID: 0}
   customMusicClip: {fileID: 0}
-  gameOverClip: {fileID: 8300000, guid: a7f25946294fb0f4084a8c0d20341a15, type: 3}
+  gameOverClip: {fileID: 8300000, guid: a45093647e214d94da5ba9668bb9aaae, type: 3}
   victoryClip: {fileID: 8300000, guid: 14e056c058cabf4409a159cc8535cbff, type: 3}
+  baseBreachClip: {fileID: 0}
   letterCorrectClip: {fileID: 0}
   letterTypoClip: {fileID: 0}
   shipExplosionClip: {fileID: 0}
