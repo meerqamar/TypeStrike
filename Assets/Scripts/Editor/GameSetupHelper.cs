@@ -233,10 +233,10 @@ namespace TypeStrike.Editor
             DeleteIfExists("Scout2");
             DeleteIfExists("Scout3");
 
-            // Mark active scene dirty so changes are saved
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
-                UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
-            );
+            // Save active scene directly to disk so changes are permanent across restarts
+            var activeScene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(activeScene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(activeScene);
 
             EditorUtility.DisplayDialog(
                 "Scene Setup Successful! 🎉",
@@ -315,12 +315,15 @@ namespace TypeStrike.Editor
                 PrefabUtility.UnloadPrefabContents(boltGO);
             }
 
+            // 9. Generate and apply 6 custom retro arcade spaceship sprites
+            ShipSpriteGenerator.GenerateAndApplyAll();
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
-                UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
-            );
+            var activeScene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(activeScene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(activeScene);
 
             EditorUtility.DisplayDialog(
                 "Arcade Sci-Fi Polish Applied! ✨🚀",

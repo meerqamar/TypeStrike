@@ -45,8 +45,8 @@ namespace TypeStrike.Audio
     /// <summary>
     /// Central Audio Manager.
     /// Subscribes to gameplay events per AGENTS.md Observer architecture.
-    /// Procedurally synthesizes sound effects and atmospheric ambient music if clips are not assigned in Inspector,
-    /// ensuring punchy tactile arcade feedback out of the box with zero external audio assets.
+    /// Features an energetic procedural Synthwave / Arcade soundtrack with drums, bassline, and melody.
+    /// Also supports dragging any external .mp3 or .wav soundtrack into customMusicClip.
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
@@ -55,6 +55,10 @@ namespace TypeStrike.Audio
         [Header("Audio Sources")]
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource musicSource;
+
+        [Header("Custom Background Music (Optional MP3/WAV)")]
+        [Tooltip("Optional custom MP3/WAV soundtrack. If left empty, an energetic procedural synthwave theme plays automatically.")]
+        [SerializeField] private AudioClip customMusicClip;
 
         [Header("SFX Audio Clips")]
         [SerializeField] private AudioClip letterCorrectClip;
@@ -82,7 +86,7 @@ namespace TypeStrike.Audio
 
             SetupAudioSources();
             EnsureProceduralAudioClips();
-            StartAmbientMusic();
+            StartArcadeMusic();
         }
 
         private void SetupAudioSources()
@@ -95,16 +99,15 @@ namespace TypeStrike.Audio
                     sfxSource = gameObject.AddComponent<AudioSource>();
                 }
                 sfxSource.playOnAwake = false;
-                sfxSource.volume = 0.75f;
+                sfxSource.volume = 0.8f;
             }
 
             if (musicSource == null)
             {
-                // Create a secondary AudioSource on the same GameObject for music
                 musicSource = gameObject.AddComponent<AudioSource>();
                 musicSource.playOnAwake = false;
                 musicSource.loop = true;
-                musicSource.volume = 0.35f;
+                musicSource.volume = 0.45f;
             }
         }
 
@@ -123,11 +126,21 @@ namespace TypeStrike.Audio
             if (chargeFullClip == null) chargeFullClip = CreateChargeFullClip();
         }
 
-        private void StartAmbientMusic()
+        private void StartArcadeMusic()
         {
             if (musicSource != null && !musicSource.isPlaying)
             {
-                musicSource.clip = CreateAmbientMusicClip();
+                if (customMusicClip != null)
+                {
+                    musicSource.clip = customMusicClip;
+                }
+                else
+                {
+                    musicSource.clip = CreateSynthwaveThemeClip();
+                }
+
+                musicSource.volume = 0.45f;
+                musicSource.loop = true;
                 musicSource.Play();
             }
         }
@@ -210,8 +223,106 @@ namespace TypeStrike.Audio
         }
 
         // =====================================================================
-        // Procedural Audio Synthesis (Zero external audio asset dependencies)
+        // Procedural Audio & Music Synthesizers
         // =====================================================================
+
+        /// <summary>
+        /// Synthesizes an 8-measure high-energy retro synthwave arcade soundtrack (120 BPM).
+        /// Features driving 4-on-the-floor kick, snapping snare, 16th-note rolling bass,
+        /// catchy arpeggiated sci-fi melody, and warm synth pads. Loops seamlessly!
+        /// </summary>
+        private AudioClip CreateSynthwaveThemeClip()
+        {
+            float duration = 16.0f;
+            int samples = (int)(SampleRate * duration);
+            float[] data = new float[samples];
+
+            float bpm = 120f;
+            float beatDur = 60f / bpm; // 0.5s per beat
+            float sixteenthDur = beatDur / 4f; // 0.125s per 16th note
+
+            // Driving D-minor chord progression roots (D2, D2, Bb1, Bb1, C2, C2, A1, D2)
+            float[] chordRoots = { 73.42f, 73.42f, 58.27f, 58.27f, 65.41f, 65.41f, 55.00f, 73.42f };
+
+            // Catchy D minor pentatonic lead melody notes
+            float[] melodyScale = { 293.66f, 349.23f, 392.00f, 440.00f, 523.25f, 587.33f };
+            int[] melodyPattern = {
+                0, 3, 2, 1,   0, 4, 3, 2,   1, 3, 2, 0,   3, 4, 5, 4,
+                3, 2, 1, 2,   3, 0, 1, 2,   4, 3, 2, 1,   2, 0, 1, 0
+            };
+
+            float bassPhase = 0f;
+            float leadPhase = 0f;
+            float padPhase1 = 0f, padPhase2 = 0f;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / SampleRate;
+
+                // Current measure (0 to 7)
+                int measure = (int)(t / 2.0f) % 8;
+                float rootFreq = chordRoots[measure];
+
+                // 1. Kick Drum (Punchy 4-on-the-floor)
+                float beatTime = t % beatDur;
+                float kick = 0f;
+                if (beatTime < 0.15f)
+                {
+                    float kickFreq = Mathf.Lerp(130f, 42f, beatTime / 0.15f);
+                    float kickPhase = 2f * Mathf.PI * kickFreq * beatTime;
+                    kick = Mathf.Sin(kickPhase) * Mathf.Exp(-beatTime * 22f) * 0.42f;
+                }
+
+                // 2. Snare / Clap (Beats 2 and 4 of every measure)
+                int beatInMeasure = (int)(t / beatDur) % 4;
+                float snare = 0f;
+                if ((beatInMeasure == 1 || beatInMeasure == 3) && beatTime < 0.18f)
+                {
+                    float noise = Random.Range(-1f, 1f);
+                    float snareTone = Mathf.Sin(2f * Mathf.PI * 180f * beatTime);
+                    snare = (noise * 0.75f + snareTone * 0.25f) * Mathf.Exp(-beatTime * 18f) * 0.32f;
+                }
+
+                // 3. Closed Hi-Hat (Every 8th note off-beat)
+                float eighthTime = t % (beatDur * 0.5f);
+                float hihat = 0f;
+                if (eighthTime < 0.04f)
+                {
+                    hihat = Random.Range(-1f, 1f) * Mathf.Exp(-eighthTime * 70f) * 0.12f;
+                }
+
+                // 4. Rolling 16th-note Synthwave Bassline (Root & Octave)
+                float sixteenthTime = t % sixteenthDur;
+                int sixteenthIndex = (int)(t / sixteenthDur) % 4;
+                float bassNoteFreq = (sixteenthIndex == 1 || sixteenthIndex == 3) ? rootFreq * 2f : rootFreq;
+                bassPhase += 2f * Mathf.PI * bassNoteFreq / SampleRate;
+
+                float saw = (bassPhase % (2f * Mathf.PI)) / Mathf.PI - 1f;
+                float bassEnv = Mathf.Exp(-sixteenthTime * 14f);
+                float bass = saw * bassEnv * 0.26f;
+
+                // 5. Catchy Retro Synth Lead (Melody Riff)
+                int step32 = (int)(t / (sixteenthDur * 2f)) % 32;
+                float leadNoteFreq = melodyScale[melodyPattern[step32] % melodyScale.Length];
+                leadPhase += 2f * Mathf.PI * leadNoteFreq / SampleRate;
+                float stepTime = t % (sixteenthDur * 2f);
+                float leadEnv = Mathf.Exp(-stepTime * 5.5f);
+                float lead = Mathf.Sign(Mathf.Sin(leadPhase)) * leadEnv * 0.14f;
+
+                // 6. Warm Atmospheric Synth Pad
+                padPhase1 += 2f * Mathf.PI * (rootFreq * 4f) / SampleRate;
+                padPhase2 += 2f * Mathf.PI * (rootFreq * 4f * 1.5f) / SampleRate;
+                float pad = (Mathf.Sin(padPhase1) + Mathf.Sin(padPhase2)) * 0.07f;
+
+                // Master Mix with soft limiter
+                float mix = kick + snare + hihat + bass + lead + pad;
+                data[i] = Mathf.Clamp(mix, -0.92f, 0.92f);
+            }
+
+            var clip = AudioClip.Create("SynthwaveArcadeTheme_Proc", samples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
 
         private AudioClip CreateLaserChirpClip()
         {
@@ -266,7 +377,7 @@ namespace TypeStrike.Audio
             {
                 float t = (float)i / SampleRate;
                 float white = Random.Range(-1f, 1f);
-                last = Mathf.Lerp(last, white, 0.35f); // Low-pass noise filter
+                last = Mathf.Lerp(last, white, 0.35f);
                 float env = Mathf.Exp(-t * 12f);
                 data[i] = last * env * 0.85f;
             }
@@ -327,7 +438,7 @@ namespace TypeStrike.Audio
             for (int i = 0; i < samples; i++)
             {
                 float t = (float)i / SampleRate;
-                float freq = (t < 0.11f) ? 587.33f : 880f; // D5 -> A5 ascending chime
+                float freq = (t < 0.11f) ? 587.33f : 880f;
                 phase += 2f * Mathf.PI * freq / SampleRate;
                 float env = 1f - (t / duration) * 0.5f;
                 data[i] = Mathf.Sin(phase) * env * 0.6f;
@@ -349,9 +460,9 @@ namespace TypeStrike.Audio
             {
                 float t = (float)i / SampleRate;
                 float freq;
-                if (t < 0.14f) freq = 523.25f;       // C5
-                else if (t < 0.28f) freq = 659.25f;  // E5
-                else freq = 783.99f;                 // G5
+                if (t < 0.14f) freq = 523.25f;
+                else if (t < 0.28f) freq = 659.25f;
+                else freq = 783.99f;
 
                 phase += 2f * Mathf.PI * freq / SampleRate;
                 float env = 1f - (t / duration) * 0.4f;
@@ -374,10 +485,10 @@ namespace TypeStrike.Audio
             {
                 float t = (float)i / SampleRate;
                 float freq;
-                if (t < 0.15f) freq = 523.25f;        // C5
-                else if (t < 0.30f) freq = 659.25f;   // E5
-                else if (t < 0.45f) freq = 783.99f;   // G5
-                else freq = 1046.50f;                 // C6
+                if (t < 0.15f) freq = 523.25f;
+                else if (t < 0.30f) freq = 659.25f;
+                else if (t < 0.45f) freq = 783.99f;
+                else freq = 1046.50f;
 
                 phase += 2f * Mathf.PI * freq / SampleRate;
                 float env = 1f - (t / duration) * 0.3f;
@@ -427,30 +538,6 @@ namespace TypeStrike.Audio
             }
 
             var clip = AudioClip.Create("ChargeFull_Proc", samples, 1, SampleRate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        private AudioClip CreateAmbientMusicClip()
-        {
-            float duration = 4.0f;
-            int samples = (int)(SampleRate * duration);
-            float[] data = new float[samples];
-            float p1 = 0f, p2 = 0f;
-
-            for (int i = 0; i < samples; i++)
-            {
-                float t = (float)i / SampleRate;
-                float chorus = 1f + 0.012f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
-                p1 += 2f * Mathf.PI * (65.41f * chorus) / SampleRate; // C2 drone
-                p2 += 2f * Mathf.PI * 97.99f / SampleRate;            // G2 fifth
-
-                float s1 = Mathf.Sin(p1) * 0.6f;
-                float s2 = Mathf.Sin(p2) * 0.4f;
-                data[i] = (s1 + s2) * 0.3f;
-            }
-
-            var clip = AudioClip.Create("SpaceAmbient_Proc", samples, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }

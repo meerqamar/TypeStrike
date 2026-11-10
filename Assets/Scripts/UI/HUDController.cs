@@ -91,6 +91,8 @@ namespace TypeStrike.UI
 
         private void Awake()
         {
+            // Ensure Canvas is never scaled to zero
+            transform.localScale = Vector3.one;
             EnsureHUDFrame();
         }
 
