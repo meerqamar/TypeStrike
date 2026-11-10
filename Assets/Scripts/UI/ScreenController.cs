@@ -25,8 +25,9 @@ namespace TypeStrike.UI
 
         private bool _isDebriefVisible;
         private TextMeshProUGUI _debriefTitleText;
-        private TextMeshProUGUI _debriefStatsText;
+        private TextMeshProUGUI[] _debriefValueTexts;
         private TextMeshProUGUI _launchPromptText;
+        private TextMeshProUGUI _debriefPromptText;
 
         public bool IsWelcomeVisible => welcomePanel != null && welcomePanel.activeSelf;
         public bool IsHelpVisible => helpPanel != null && helpPanel.activeSelf;
@@ -112,6 +113,11 @@ namespace TypeStrike.UI
             // 2. If Game Over or Victory debrief is showing, allow player to press Enter or Space to restart
             if (_isDebriefVisible && Keyboard.current != null)
             {
+                if (_debriefPromptText != null)
+                {
+                    _debriefPromptText.alpha = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 4.5f);
+                }
+
                 if (Keyboard.current.enterKey.wasPressedThisFrame ||
                     Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
                     Keyboard.current.spaceKey.wasPressedThisFrame)
@@ -197,29 +203,19 @@ namespace TypeStrike.UI
 
             if (_debriefTitleText != null)
             {
-                if (isVictory)
-                {
-                    _debriefTitleText.text = "MISSION ACCOMPLISHED";
-                    _debriefTitleText.color = new Color(0.1f, 1f, 0.4f); // Neon Emerald Green
-                }
-                else
-                {
-                    _debriefTitleText.text = "HULL BREACHED\nGAME OVER";
-                    _debriefTitleText.color = new Color(1f, 0.2f, 0.3f); // Crimson Red
-                }
+                _debriefTitleText.text = isVictory
+                    ? "<size=34><cspace=0.15em><color=#00FF88><b>MISSION ACCOMPLISHED</b></color></cspace></size>\n<size=15><color=#88FFBB>ALL SECTORS SECURED</color></size>"
+                    : "<size=34><cspace=0.15em><color=#FF1493><b>GAME OVER</b></color></cspace></size>\n<size=15><color=#FF66B2>BASE DEFENSES BREACHED</color></size>";
             }
 
-            if (_debriefStatsText != null)
+            if (_debriefValueTexts != null && _debriefValueTexts.Length >= 6)
             {
-                _debriefStatsText.text =
-                    $"<b>--- MISSION DEBRIEF ---</b>\n\n" +
-                    $"<color=#88CCFF>FINAL SCORE</color>        : <b>{score:D5}</b>\n" +
-                    $"<color=#88CCFF>SECTOR REACHED</color>     : <b>WAVE {wave}</b>\n" +
-                    $"<color=#88CCFF>TYPING SPEED</color>       : <b>{wpm} WPM</b>\n" +
-                    $"<color=#88CCFF>ACCURACY</color>           : <b>{acc:F1}%</b>\n" +
-                    $"<color=#88CCFF>LETTERS TYPED</color>      : <b>{correctLetters}</b>\n" +
-                    $"<color=#88CCFF>TYPOS RECORDED</color>     : <b>{typos}</b>\n\n" +
-                    $"<color=#FFAA00><b>-- PRESS [ENTER] OR [SPACE] TO RESTART --</b></color>";
+                _debriefValueTexts[0].text = $": {score:D5}";
+                _debriefValueTexts[1].text = $": WAVE {wave}";
+                _debriefValueTexts[2].text = $": {wpm} WPM";
+                _debriefValueTexts[3].text = $": {acc:F1}%";
+                _debriefValueTexts[4].text = $": {correctLetters}";
+                _debriefValueTexts[5].text = $": {typos}";
             }
         }
 
@@ -228,7 +224,6 @@ namespace TypeStrike.UI
             var canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
 
-            // Full-screen semi-transparent backdrop
             gameOverPanel = new GameObject("GameOverModalPanel", typeof(RectTransform));
             gameOverPanel.transform.SetParent(canvas.transform, false);
 
@@ -239,51 +234,33 @@ namespace TypeStrike.UI
             rt.offsetMax = Vector2.zero;
 
             var bgImg = gameOverPanel.AddComponent<UnityEngine.UI.Image>();
-            bgImg.color = new Color(0.02f, 0.03f, 0.07f, 0.94f); // Dark translucent sci-fi backdrop
+            bgImg.color = new Color(0.015f, 0.025f, 0.06f, 0.94f);
 
-            // Inner Card Container
-            var card = new GameObject("DebriefCard", typeof(RectTransform));
-            card.transform.SetParent(gameOverPanel.transform, false);
+            CreateCyberpunkCardShell(gameOverPanel, "GAME OVER", "MISSION DEBRIEF",
+                out Transform leftCol, out Transform rightCol, out _debriefPromptText, out _debriefTitleText);
 
-            var cardRt = card.GetComponent<RectTransform>();
-            cardRt.sizeDelta = new Vector2(750f, 580f);
-            cardRt.anchoredPosition = Vector2.zero;
+            _debriefPromptText.text = "<size=17><cspace=0.1em><color=#FF66B2>[ENTER / SPACE]</color> <color=#FFFFFF><b>RESTART MISSION</b></color>   <color=#445566>|</color>   <color=#FF66B2>[ESC]</color> <color=#FFFFFF><b>QUIT</b></color></cspace></size>";
 
-            var cardImg = card.AddComponent<UnityEngine.UI.Image>();
-            cardImg.color = new Color(0.06f, 0.09f, 0.16f, 0.98f); // Deep navy container
+            // Left Column Action Tiles
+            CreateActionTile(leftCol, 0, "RESTART", "[ ENTER / SPACE ]", isHighlighted: true);
+            CreateActionTile(leftCol, 1, "MAIN MENU", "[ ESC KEY ]", isHighlighted: false);
 
-            // Title Text
-            var titleGO = new GameObject("DebriefTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
-            titleGO.transform.SetParent(card.transform, false);
+            // Right Column Stats Rows (Matching Image 1)
+            string[] labels = new string[]
+            {
+                "Total Score Achieved",
+                "Sectors Completed",
+                "Typing Speed (WPM)",
+                "Accuracy Percentage",
+                "Total Letters Typed",
+                "Total Typos Recorded"
+            };
 
-            var titleRt = titleGO.GetComponent<RectTransform>();
-            titleRt.anchorMin = new Vector2(0.5f, 1f);
-            titleRt.anchorMax = new Vector2(0.5f, 1f);
-            titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -40f);
-            titleRt.sizeDelta = new Vector2(700f, 120f);
-
-            _debriefTitleText = titleGO.GetComponent<TextMeshProUGUI>();
-            _debriefTitleText.fontSize = 44;
-            _debriefTitleText.fontStyle = FontStyles.Bold;
-            _debriefTitleText.alignment = TextAlignmentOptions.Center;
-
-            // Stats Block Text
-            var statsGO = new GameObject("DebriefStats", typeof(RectTransform), typeof(TextMeshProUGUI));
-            statsGO.transform.SetParent(card.transform, false);
-
-            var statsRt = statsGO.GetComponent<RectTransform>();
-            statsRt.anchorMin = new Vector2(0.5f, 0.5f);
-            statsRt.anchorMax = new Vector2(0.5f, 0.5f);
-            statsRt.pivot = new Vector2(0.5f, 0.5f);
-            statsRt.anchoredPosition = new Vector2(0f, -40f);
-            statsRt.sizeDelta = new Vector2(650f, 360f);
-
-            _debriefStatsText = statsGO.GetComponent<TextMeshProUGUI>();
-            _debriefStatsText.fontSize = 24;
-            _debriefStatsText.lineSpacing = 16;
-            _debriefStatsText.alignment = TextAlignmentOptions.Center;
-            _debriefStatsText.color = Color.white;
+            _debriefValueTexts = new TextMeshProUGUI[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                CreateStripedRow(rightCol, i, labels[i], "0", out _debriefValueTexts[i]);
+            }
         }
 
         private void CreateRuntimeHelpPanel()
@@ -301,31 +278,30 @@ namespace TypeStrike.UI
             rt.offsetMax = Vector2.zero;
 
             var bgImg = helpPanel.AddComponent<UnityEngine.UI.Image>();
-            bgImg.color = new Color(0.03f, 0.05f, 0.10f, 0.92f);
+            bgImg.color = new Color(0.015f, 0.025f, 0.06f, 0.94f);
 
-            var textGO = new GameObject("HelpText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textGO.transform.SetParent(helpPanel.transform, false);
+            CreateCyberpunkCardShell(helpPanel, "SHIELD PROTOCOL", "BOOLEAN VERIFICATION GUIDE",
+                out Transform leftCol, out Transform rightCol, out TextMeshProUGUI footerPrompt, out _);
 
-            var textRt = textGO.GetComponent<RectTransform>();
-            textRt.sizeDelta = new Vector2(850f, 600f);
-            textRt.anchoredPosition = Vector2.zero;
+            footerPrompt.text = "<size=17><cspace=0.1em><color=#FF66B2>[F1]</color> <color=#FFFFFF><b>CLOSE OVERLAY</b></color></cspace></size>";
 
-            var tmp = textGO.GetComponent<TextMeshProUGUI>();
-            tmp.fontSize = 22;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
-            tmp.text =
-                "<b><size=36><color=#00FFFF>BOOLEAN SHIELD PROTOCOL (F1)</color></size></b>\n\n" +
-                "<color=#88CCFF><b>Rule 1: Vulnerable(S, C) = !S || C</b></color>\n" +
-                "Shielded Cruisers take damage when Shield is DOWN OR Player is Charged (100%).\n\n" +
-                "<color=#88CCFF><b>Rule 2: SpawnAllowed(F, B) = !F && !B</b></color>\n" +
-                "Enemies spawn only when Screen is not full and no Boss is active.\n\n" +
-                "<color=#88CCFF><b>Rule 3: NoPenalty(W, A) = !W || !A</b></color>\n" +
-                "Escort Pods are ALLIES (Green)! Do NOT complete their words! Let them dock for +30 Charge.\n\n" +
-                "<color=#FFAA00><b>SPECIAL CONTROLS</b></color>\n" +
-                "<b>[SPACE]</b>: Charge Burst (Kills lower-screen enemies at 100% Charge)\n" +
-                "<b>[BACKSPACE]</b>: Cancel current lock-on\n" +
-                "<b>[F1]</b>: Close this overlay";
+            CreateActionTile(leftCol, 0, "BOOLEAN PROTOCOL", "[ ACTIVE ]", isHighlighted: true);
+            CreateActionTile(leftCol, 1, "CLOSE", "[ F1 KEY ]", isHighlighted: false);
+
+            var rules = new (string label, string val)[]
+            {
+                ("Rule 1: Vulnerable(S, C)", "!S || C (Damaged when Shield is DOWN or Charge is 100%)"),
+                ("Rule 2: SpawnAllowed(F, B)", "!F && !B (Spawns allowed when screen not full and no Boss)"),
+                ("Rule 3: NoPenalty(W, A)", "!W || !A (Escort pods are green allies! Let them dock)"),
+                ("Special: Charge Burst", "[SPACE] kills lower-screen enemies at 100% Charge"),
+                ("Special: Cancel Lock", "[BACKSPACE] releases current locked-on target"),
+                ("Return to Game", "[F1] toggles this protocol guide overlay")
+            };
+
+            for (int i = 0; i < rules.Length; i++)
+            {
+                CreateStripedRow(rightCol, i, rules[i].label, rules[i].val, out _);
+            }
         }
 
         private void CreateRuntimeWelcomePanel()
@@ -333,7 +309,6 @@ namespace TypeStrike.UI
             var canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
 
-            // Full-screen semi-transparent backdrop
             welcomePanel = new GameObject("WelcomeModalPanel", typeof(RectTransform));
             welcomePanel.transform.SetParent(canvas.transform, false);
 
@@ -344,117 +319,238 @@ namespace TypeStrike.UI
             rt.offsetMax = Vector2.zero;
 
             var bgImg = welcomePanel.AddComponent<UnityEngine.UI.Image>();
-            bgImg.color = new Color(0.015f, 0.025f, 0.06f, 0.94f); // Deep dark sci-fi backdrop
+            bgImg.color = new Color(0.015f, 0.025f, 0.06f, 0.94f);
 
-            // Outer Glowing Border Frame
-            var frame = new GameObject("WelcomeCardBorder", typeof(RectTransform));
-            frame.transform.SetParent(welcomePanel.transform, false);
+            CreateCyberpunkCardShell(welcomePanel, "MAIN MENU", "TYPESTRIKE // MISSION BRIEFING",
+                out Transform leftCol, out Transform rightCol, out _launchPromptText, out _);
+
+            _launchPromptText.text = "<size=17><cspace=0.1em><color=#FF66B2>[ENTER / SPACE]</color> <color=#FFFFFF><b>LAUNCH MISSION</b></color>   <color=#445566>|</color>   <color=#FF66B2>[ESC]</color> <color=#FFFFFF><b>PAUSE</b></color></cspace></size>";
+
+            // Left Column Action Tiles (Matching Image 1 & 2)
+            CreateActionTile(leftCol, 0, "LAUNCH MISSION", "[ ENTER / SPACE ]", isHighlighted: true);
+            CreateActionTile(leftCol, 1, "SHIELD PROTOCOL", "[ F1 KEY ]", isHighlighted: false);
+            CreateActionTile(leftCol, 2, "PAUSE MISSION", "[ ESC KEY ]", isHighlighted: false);
+
+            // Right Column Tactical Directives Rows (Matching Image 1)
+            var rows = new (string label, string val)[]
+            {
+                ("Targeting System", "Type descending enemy words to engage"),
+                ("Boolean Protocol", "Cruisers vulnerable when S=0 OR C=100%"),
+                ("Allied Escort Pods", "Green pods! Protect them to gain Hull & +30 Charge"),
+                ("Charge Burst [SPACE]", "Destroys lower-screen ships (Needs 100% Charge)"),
+                ("Base Defense Line", "Protect bottom laser barrier (Hull integrity: 8)"),
+                ("Lock-On Control", "[BACKSPACE] cancel lock  |  [ESC] pause mission")
+            };
+
+            for (int i = 0; i < rows.Length; i++)
+            {
+                CreateStripedRow(rightCol, i, rows[i].label, rows[i].val, out _);
+            }
+        }
+
+        private void AddSlantedStripes(Transform parent, Vector2 position)
+        {
+            var stripesContainer = new GameObject("SlantedStripes", typeof(RectTransform));
+            stripesContainer.transform.SetParent(parent, false);
+            var scRt = stripesContainer.GetComponent<RectTransform>();
+            scRt.anchorMin = new Vector2(0f, 1f);
+            scRt.anchorMax = new Vector2(0f, 1f);
+            scRt.pivot = new Vector2(0f, 1f);
+            scRt.anchoredPosition = position;
+
+            for (int i = 0; i < 4; i++)
+            {
+                var stripe = new GameObject($"Stripe_{i}", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                stripe.transform.SetParent(stripesContainer.transform, false);
+                var srt = stripe.GetComponent<RectTransform>();
+                srt.sizeDelta = new Vector2(16f, 70f);
+                srt.anchoredPosition = new Vector2(i * 24f, 0f);
+                srt.localRotation = Quaternion.Euler(0f, 0f, -30f);
+
+                var img = stripe.GetComponent<UnityEngine.UI.Image>();
+                img.color = new Color(1f, 0.08f, 0.55f, 0.85f); // Hot Neon Pink
+            }
+        }
+
+        private GameObject CreateCyberpunkCardShell(GameObject rootPanel, string titleText, string subtitleText,
+            out Transform leftCol, out Transform rightCol, out TextMeshProUGUI footerText, out TextMeshProUGUI headerTitleText)
+        {
+            // Outer Glowing Hot Pink Frame
+            var frame = new GameObject("CyberpunkFrame", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            frame.transform.SetParent(rootPanel.transform, false);
             var frameRt = frame.GetComponent<RectTransform>();
-            frameRt.sizeDelta = new Vector2(944f, 654f);
-            frameRt.anchoredPosition = Vector2.zero;
-            var frameImg = frame.AddComponent<UnityEngine.UI.Image>();
-            frameImg.color = new Color(0f, 0.85f, 1f, 0.45f); // Glowing cyan border
+            frameRt.sizeDelta = new Vector2(1184f, 644f);
+            frameRt.anchoredPosition = new Vector2(0f, -10f);
+            var frameImg = frame.GetComponent<UnityEngine.UI.Image>();
+            frameImg.color = new Color(1f, 0.05f, 0.55f, 0.65f); // Neon Hot Pink Glow Border
 
             // Inner Card Container
-            var card = new GameObject("WelcomeCard", typeof(RectTransform));
+            var card = new GameObject("MainCard", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             card.transform.SetParent(frame.transform, false);
-
             var cardRt = card.GetComponent<RectTransform>();
-            cardRt.sizeDelta = new Vector2(940f, 650f);
+            cardRt.sizeDelta = new Vector2(1180f, 640f);
             cardRt.anchoredPosition = Vector2.zero;
+            var cardImg = card.GetComponent<UnityEngine.UI.Image>();
+            cardImg.color = new Color(0.04f, 0.06f, 0.10f, 0.94f); // Deep obsidian slate glass
 
-            var cardImg = card.AddComponent<UnityEngine.UI.Image>();
-            cardImg.color = new Color(0.04f, 0.065f, 0.13f, 0.99f); // High-contrast deep navy
+            // Top Hot-Pink Solid Neon Bar
+            var topBar = new GameObject("TopNeonBar", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            topBar.transform.SetParent(card.transform, false);
+            var topBarRt = topBar.GetComponent<RectTransform>();
+            topBarRt.anchorMin = new Vector2(0f, 1f);
+            topBarRt.anchorMax = new Vector2(1f, 1f);
+            topBarRt.pivot = new Vector2(0.5f, 1f);
+            topBarRt.anchoredPosition = Vector2.zero;
+            topBarRt.sizeDelta = new Vector2(0f, 4f);
+            var topBarImg = topBar.GetComponent<UnityEngine.UI.Image>();
+            topBarImg.color = new Color(1f, 0.10f, 0.60f, 0.98f);
 
-            // Top Cyan Accent Bar
-            var topAccent = new GameObject("TopAccent", typeof(RectTransform));
-            topAccent.transform.SetParent(card.transform, false);
-            var topAccentRt = topAccent.GetComponent<RectTransform>();
-            topAccentRt.anchorMin = new Vector2(0f, 1f);
-            topAccentRt.anchorMax = new Vector2(1f, 1f);
-            topAccentRt.pivot = new Vector2(0.5f, 1f);
-            topAccentRt.anchoredPosition = Vector2.zero;
-            topAccentRt.sizeDelta = new Vector2(0f, 4f);
-            var topAccentImg = topAccent.AddComponent<UnityEngine.UI.Image>();
-            topAccentImg.color = new Color(0f, 1f, 0.8f, 0.95f); // Bright Cyan-Mint
+            // Add Slanted Racing Stripes in Top-Left Corner (Exact Image 1 & 2)
+            AddSlantedStripes(card.transform, new Vector2(35f, -24f));
 
-            // Title Text: T Y P E S T R I K E (No Subtitle per user request)
-            var titleGO = new GameObject("WelcomeTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
-            titleGO.transform.SetParent(card.transform, false);
+            // Top-Right Glowing Sci-Fi Header (Exact Image 1 & 2)
+            var headerGO = new GameObject("HeaderTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+            headerGO.transform.SetParent(card.transform, false);
+            var headerRt = headerGO.GetComponent<RectTransform>();
+            headerRt.anchorMin = new Vector2(1f, 1f);
+            headerRt.anchorMax = new Vector2(1f, 1f);
+            headerRt.pivot = new Vector2(1f, 1f);
+            headerRt.anchoredPosition = new Vector2(-40f, -24f);
+            headerRt.sizeDelta = new Vector2(650f, 80f);
 
-            var titleRt = titleGO.GetComponent<RectTransform>();
-            titleRt.anchorMin = new Vector2(0.5f, 1f);
-            titleRt.anchorMax = new Vector2(0.5f, 1f);
-            titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -38f);
-            titleRt.sizeDelta = new Vector2(900f, 95f);
+            headerTitleText = headerGO.GetComponent<TextMeshProUGUI>();
+            headerTitleText.alignment = TextAlignmentOptions.Right;
+            headerTitleText.text = $"<size=34><cspace=0.15em><color=#FFFFFF><b>{titleText}</b></color></cspace></size>\n<size=15><color=#FF44AA>{subtitleText}</color></size>";
 
-            var titleTmp = titleGO.GetComponent<TextMeshProUGUI>();
-            titleTmp.text = "<size=60><cspace=0.25em><color=#00FFFF><b>TYPESTRIKE</b></color></cspace></size>\n<size=13><color=#00FFAA>-----------------  <color=#FFAA00>+</color>  -----------------</color></size>";
-            titleTmp.alignment = TextAlignmentOptions.Center;
+            // Left Column (Action Buttons / Tiles - Width 300)
+            var leftGO = new GameObject("LeftColumn", typeof(RectTransform));
+            leftGO.transform.SetParent(card.transform, false);
+            var leftRt = leftGO.GetComponent<RectTransform>();
+            leftRt.anchorMin = new Vector2(0f, 0.5f);
+            leftRt.anchorMax = new Vector2(0f, 0.5f);
+            leftRt.pivot = new Vector2(0f, 0.5f);
+            leftRt.anchoredPosition = new Vector2(40f, -15f);
+            leftRt.sizeDelta = new Vector2(300f, 440f);
+            leftCol = leftGO.transform;
 
-            // Directives & Controls Body Block (Left-Aligned with Badges)
-            var bodyGO = new GameObject("WelcomeBody", typeof(RectTransform), typeof(TextMeshProUGUI));
-            bodyGO.transform.SetParent(card.transform, false);
+            // Right Column (Striped Rows - Width 760)
+            var rightGO = new GameObject("RightColumn", typeof(RectTransform));
+            rightGO.transform.SetParent(card.transform, false);
+            var rightRt = rightGO.GetComponent<RectTransform>();
+            rightRt.anchorMin = new Vector2(1f, 0.5f);
+            rightRt.anchorMax = new Vector2(1f, 0.5f);
+            rightRt.pivot = new Vector2(1f, 0.5f);
+            rightRt.anchoredPosition = new Vector2(-40f, -15f);
+            rightRt.sizeDelta = new Vector2(760f, 440f);
+            rightCol = rightGO.transform;
 
-            var bodyRt = bodyGO.GetComponent<RectTransform>();
-            bodyRt.anchorMin = new Vector2(0.5f, 0.5f);
-            bodyRt.anchorMax = new Vector2(0.5f, 0.5f);
-            bodyRt.pivot = new Vector2(0.5f, 0.5f);
-            bodyRt.anchoredPosition = new Vector2(0f, 22f);
-            bodyRt.sizeDelta = new Vector2(880f, 340f);
+            // Bottom-Right Footer Prompt
+            var footerGO = new GameObject("FooterPrompt", typeof(RectTransform), typeof(TextMeshProUGUI));
+            footerGO.transform.SetParent(card.transform, false);
+            var footerRt = footerGO.GetComponent<RectTransform>();
+            footerRt.anchorMin = new Vector2(1f, 0f);
+            footerRt.anchorMax = new Vector2(1f, 0f);
+            footerRt.pivot = new Vector2(1f, 0f);
+            footerRt.anchoredPosition = new Vector2(-40f, 20f);
+            footerRt.sizeDelta = new Vector2(650f, 40f);
 
-            var bodyTmp = bodyGO.GetComponent<TextMeshProUGUI>();
-            bodyTmp.fontSize = 20;
-            bodyTmp.lineSpacing = 10;
-            bodyTmp.alignment = TextAlignmentOptions.Left;
-            bodyTmp.color = Color.white;
-            bodyTmp.text =
-                "<align=center><size=16><color=#88CCFF><b>--- TACTICAL PROTOCOLS ---</b></color></size></align>\n\n" +
-                "  <color=#00FFFF><b>[ TARGET ]</b></color>      Type matching letters to lock-on & fire laser bolts\n" +
-                "  <color=#FFAA00><b>[ SHIELD ]</b></color>      Cruisers take damage when Shield is DOWN or Charge is 100%\n" +
-                "  <color=#00FF88><b>[ ALLY POD ]</b></color>    Green ships are allies! Protect them; docking restores Hull & Charge\n\n" +
-                "<align=center><size=16><color=#88CCFF><b>--- MISSION CONTROLS ---</b></color></size></align>\n\n" +
-                "  <color=#FFAA00><b>[ SPACE ]</b></color>       Charge Burst — wipes lower screen (Requires 100% Charge)\n" +
-                "  <color=#88CCFF><b>[ BACKSPACE ]</b></color>   Cancel active lock-on   <color=#445566>|</color>   <color=#88CCFF><b>[ ESC ]</b></color> Pause Mission\n" +
-                "  <color=#88CCFF><b>[ F1 ]</b></color>          Boolean Shield Protocol guide";
+            footerText = footerGO.GetComponent<TextMeshProUGUI>();
+            footerText.alignment = TextAlignmentOptions.Right;
 
-            // Launch Button Pill at Bottom
-            var launchPill = new GameObject("LaunchPill", typeof(RectTransform));
-            launchPill.transform.SetParent(card.transform, false);
-            var launchPillRt = launchPill.GetComponent<RectTransform>();
-            launchPillRt.anchorMin = new Vector2(0.5f, 0f);
-            launchPillRt.anchorMax = new Vector2(0.5f, 0f);
-            launchPillRt.pivot = new Vector2(0.5f, 0f);
-            launchPillRt.anchoredPosition = new Vector2(0f, 38f);
-            launchPillRt.sizeDelta = new Vector2(640f, 54f);
+            return card;
+        }
 
-            var launchPillImg = launchPill.AddComponent<UnityEngine.UI.Image>();
-            launchPillImg.color = new Color(0.02f, 0.18f, 0.10f, 0.92f); // Deep translucent emerald
+        private void CreateStripedRow(Transform parent, int rowIndex, string label, string value, out TextMeshProUGUI valTmpOut)
+        {
+            var rowGO = new GameObject($"Row_{rowIndex}", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            rowGO.transform.SetParent(parent, false);
 
-            // Launch Pill Border Line
-            var pillBorderLine = new GameObject("TopLine", typeof(RectTransform));
-            pillBorderLine.transform.SetParent(launchPill.transform, false);
-            var pblRt = pillBorderLine.GetComponent<RectTransform>();
-            pblRt.anchorMin = new Vector2(0f, 1f);
-            pblRt.anchorMax = new Vector2(1f, 1f);
-            pblRt.pivot = new Vector2(0.5f, 1f);
-            pblRt.anchoredPosition = Vector2.zero;
-            pblRt.sizeDelta = new Vector2(0f, 2f);
-            var pblImg = pillBorderLine.AddComponent<UnityEngine.UI.Image>();
-            pblImg.color = new Color(0f, 1f, 0.6f, 0.8f);
+            var rt = rowGO.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -rowIndex * 68f);
+            rt.sizeDelta = new Vector2(0f, 56f);
 
-            var promptGO = new GameObject("LaunchPromptText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            promptGO.transform.SetParent(launchPill.transform, false);
-            var promptRt = promptGO.GetComponent<RectTransform>();
-            promptRt.anchorMin = Vector2.zero;
-            promptRt.anchorMax = Vector2.one;
-            promptRt.offsetMin = Vector2.zero;
-            promptRt.offsetMax = Vector2.zero;
+            var img = rowGO.GetComponent<UnityEngine.UI.Image>();
+            // Alternating striped translucent row backgrounds matching Image 1
+            img.color = rowIndex % 2 == 0 
+                ? new Color(0.08f, 0.11f, 0.18f, 0.70f) 
+                : new Color(0.05f, 0.07f, 0.12f, 0.45f);
 
-            _launchPromptText = promptGO.GetComponent<TextMeshProUGUI>();
-            _launchPromptText.text = "<size=21><cspace=0.12em><color=#00FF88><b>>>   PRESS [ENTER] OR [SPACE] TO START   <<</b></color></cspace></size>";
-            _launchPromptText.alignment = TextAlignmentOptions.Center;
+            // Left Label (Neon Pink)
+            var labelGO = new GameObject("LabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            labelGO.transform.SetParent(rowGO.transform, false);
+            var labelRt = labelGO.GetComponent<RectTransform>();
+            labelRt.anchorMin = new Vector2(0f, 0f);
+            labelRt.anchorMax = new Vector2(0.46f, 1f);
+            labelRt.offsetMin = new Vector2(18f, 0f);
+            labelRt.offsetMax = Vector2.zero;
+
+            var labelTmp = labelGO.GetComponent<TextMeshProUGUI>();
+            labelTmp.fontSize = 20;
+            labelTmp.fontStyle = FontStyles.Bold;
+            labelTmp.alignment = TextAlignmentOptions.MidlineLeft;
+            labelTmp.text = $"<color=#FF77CC>{label}</color>";
+
+            // Right Value (Crisp White)
+            var valGO = new GameObject("ValueText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            valGO.transform.SetParent(rowGO.transform, false);
+            var valRt = valGO.GetComponent<RectTransform>();
+            valRt.anchorMin = new Vector2(0.46f, 0f);
+            valRt.anchorMax = new Vector2(1f, 1f);
+            valRt.offsetMin = Vector2.zero;
+            valRt.offsetMax = new Vector2(-18f, 0f);
+
+            valTmpOut = valGO.GetComponent<TextMeshProUGUI>();
+            valTmpOut.fontSize = 19;
+            valTmpOut.alignment = TextAlignmentOptions.MidlineLeft;
+            valTmpOut.text = $"<color=#FFFFFF>: {value}</color>";
+        }
+
+        private void CreateActionTile(Transform parent, int tileIndex, string primaryText, string secondaryText, bool isHighlighted)
+        {
+            var tileGO = new GameObject($"Tile_{tileIndex}", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            tileGO.transform.SetParent(parent, false);
+
+            var rt = tileGO.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -tileIndex * 110f);
+            rt.sizeDelta = new Vector2(0f, 88f);
+
+            var img = tileGO.GetComponent<UnityEngine.UI.Image>();
+            img.color = isHighlighted
+                ? new Color(0.18f, 0.05f, 0.16f, 0.90f) // Highlighted magenta tint
+                : new Color(0.06f, 0.08f, 0.14f, 0.70f);
+
+            // Glowing neon pink top accent bar on highlighted tile
+            if (isHighlighted)
+            {
+                var accent = new GameObject("TileAccent", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                accent.transform.SetParent(tileGO.transform, false);
+                var art = accent.GetComponent<RectTransform>();
+                art.anchorMin = new Vector2(0f, 1f);
+                art.anchorMax = new Vector2(1f, 1f);
+                art.pivot = new Vector2(0.5f, 1f);
+                art.anchoredPosition = Vector2.zero;
+                art.sizeDelta = new Vector2(0f, 4f);
+                var aimg = accent.GetComponent<UnityEngine.UI.Image>();
+                aimg.color = new Color(1f, 0.08f, 0.58f, 0.98f);
+            }
+
+            var textGO = new GameObject("TileText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGO.transform.SetParent(tileGO.transform, false);
+            var trt = textGO.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(16f, 0f);
+            trt.offsetMax = new Vector2(-16f, 0f);
+
+            var tmp = textGO.GetComponent<TextMeshProUGUI>();
+            tmp.alignment = TextAlignmentOptions.MidlineLeft;
+            tmp.text = $"<size=22><color=#FFFFFF><b>{primaryText}</b></color></size>\n<size=13><color={(isHighlighted ? "#FF66B2" : "#88AACC")}>{secondaryText}</color></size>";
         }
     }
 }
