@@ -216,8 +216,8 @@ namespace TypeStrike.Effects
 
         private void HandleReachedBase(int damage)
         {
-            float mag = ScreenShakeLogic.CalculateShakeMagnitude(damage * 1.5f);
-            TriggerShake(ScreenShakeLogic.BaseShakeDuration * 1.3f, mag);
+            float mag = ScreenShakeLogic.CalculateShakeMagnitude(damage);
+            TriggerShake(ScreenShakeLogic.BaseShakeDuration, mag);
         }
 
         private void HandleShipDestroyed(int points)
