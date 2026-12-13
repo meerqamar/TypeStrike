@@ -23,7 +23,7 @@ namespace TypeStrike.Core
         public int TotalLettersTyped => CorrectLettersCount + TypoCount;
 
         public float AccuracyPercentage =>
-            TotalLettersTyped == 0 ? 100.0f : ((float)CorrectLettersCount / TotalLettersTyped) * 100.0f;
+            TotalLettersTyped == 0 ? 0.0f : ((float)CorrectLettersCount / TotalLettersTyped) * 100.0f;
 
         public float ElapsedTimeSeconds { get; private set; }
 

@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TypeStrike.Core;
+using TypeStrike.Data;
 using TypeStrike.Enemies;
 using TypeStrike.Player;
 using TypeStrike.Waves;
@@ -24,9 +25,12 @@ namespace TypeStrike.UI
         [SerializeField] private TMP_Text waveText;
         [SerializeField] private TMP_Text statsText;
         [SerializeField] private TMP_Text chargeText;
+        [SerializeField] private float waveStartBannerDuration = 2.4f;
 
         private TextMeshProUGUI _breachBannerText;
         private float _breachBannerTimer;
+        private TextMeshProUGUI _waveBannerText;
+        private float _waveBannerTimer;
 
         #region Pure Formatting Helpers (100% Unit Test Preserved)
 
@@ -41,6 +45,11 @@ namespace TypeStrike.UI
 
         public static string FormatWave(int waveNumber) =>
             $"WAVE {Math.Max(1, waveNumber)}";
+
+        public static string FormatWaveTransitionVisual(int waveNumber, bool isStarting) =>
+            isStarting
+                ? $"<color=#00FFFF><b>WAVE {Math.Max(1, waveNumber)} STARTING</b></color>"
+                : $"<color=#00FF88><b>WAVE {Math.Max(1, waveNumber)} COMPLETE</b></color>";
 
         public static string FormatStats(float wpm, float accuracy) =>
             $"WPM: {Mathf.RoundToInt(Math.Max(0, wpm))} | ACC: {Mathf.RoundToInt(Mathf.Clamp(accuracy, 0f, 100f))}%";
@@ -152,6 +161,29 @@ namespace TypeStrike.UI
                 _breachBannerText.alignment = TextAlignmentOptions.Center;
                 bannerGO.SetActive(false);
             }
+
+            var waveBanner = transform.Find("HUD_WaveBanner");
+            if (waveBanner == null)
+            {
+                var bannerGO = new GameObject("HUD_WaveBanner", typeof(RectTransform), typeof(TextMeshProUGUI));
+                bannerGO.transform.SetParent(transform, false);
+
+                var rt = bannerGO.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.5f, 0.65f);
+                rt.anchorMax = new Vector2(0.5f, 0.65f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(1000f, 80f);
+
+                _waveBannerText = bannerGO.GetComponent<TextMeshProUGUI>();
+                _waveBannerText.fontSize = 32;
+                _waveBannerText.fontStyle = FontStyles.Bold;
+                _waveBannerText.alignment = TextAlignmentOptions.Center;
+                bannerGO.SetActive(false);
+            }
+            else
+            {
+                _waveBannerText = waveBanner.GetComponent<TextMeshProUGUI>();
+            }
         }
 
         private void OnEnable()
@@ -161,6 +193,7 @@ namespace TypeStrike.UI
             ScoreTracker.OnStatsChanged += HandleStatsChanged;
             GameManager.OnHullChanged += HandleHullChanged;
             WaveDirector.OnWaveStarted += HandleWaveStarted;
+            WaveDirector.OnWaveCleared += HandleWaveCleared;
             ChargeMeter.OnChargeChanged += HandleChargeMeterEvent;
             EnemyShip.OnReachedBase += HandleReachedBase;
         }
@@ -172,6 +205,7 @@ namespace TypeStrike.UI
             ScoreTracker.OnStatsChanged -= HandleStatsChanged;
             GameManager.OnHullChanged -= HandleHullChanged;
             WaveDirector.OnWaveStarted -= HandleWaveStarted;
+            WaveDirector.OnWaveCleared -= HandleWaveCleared;
             ChargeMeter.OnChargeChanged -= HandleChargeMeterEvent;
             EnemyShip.OnReachedBase -= HandleReachedBase;
         }
@@ -184,6 +218,15 @@ namespace TypeStrike.UI
                 if (_breachBannerTimer <= 0f && _breachBannerText != null)
                 {
                     _breachBannerText.gameObject.SetActive(false);
+                }
+            }
+
+            if (_waveBannerTimer > 0f)
+            {
+                _waveBannerTimer -= Time.deltaTime;
+                if (_waveBannerTimer <= 0f && _waveBannerText != null)
+                {
+                    _waveBannerText.gameObject.SetActive(false);
                 }
             }
         }
@@ -219,7 +262,10 @@ namespace TypeStrike.UI
             HandleScoreChanged(initialScore);
             HandleComboChanged(initialCombo);
             HandleHullChanged(initialHull);
-            HandleWaveStarted(initialWave);
+            if (waveText != null)
+            {
+                waveText.text = FormatWaveVisual(initialWave);
+            }
             HandleStatsChanged(0f, 100f);
             HandleChargeChanged(0, false);
         }
@@ -255,6 +301,26 @@ namespace TypeStrike.UI
             {
                 waveText.text = FormatWaveVisual(waveNumber);
             }
+
+            if (_waveBannerText != null)
+            {
+                _waveBannerText.text = FormatWaveTransitionVisual(waveNumber, isStarting: true);
+                _waveBannerText.gameObject.SetActive(true);
+                _waveBannerTimer = Mathf.Max(0f, waveStartBannerDuration);
+            }
+        }
+
+        private void HandleWaveCleared()
+        {
+            WaveData currentWave = WaveDirector.Instance != null ? WaveDirector.Instance.CurrentWave : null;
+            if (_waveBannerText == null || currentWave == null)
+            {
+                return;
+            }
+
+            _waveBannerText.text = FormatWaveTransitionVisual(currentWave.WaveNumber, isStarting: false);
+            _waveBannerText.gameObject.SetActive(true);
+            _waveBannerTimer = 0f;
         }
 
         private void HandleStatsChanged(float wpm, float accuracy)

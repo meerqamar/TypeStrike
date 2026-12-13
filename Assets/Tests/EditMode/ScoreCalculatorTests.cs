@@ -16,7 +16,7 @@ namespace TypeStrike.Tests.EditMode
             Assert.AreEqual(0, calc.CleanWordsStreak);
             Assert.AreEqual(0, calc.CorrectLettersCount);
             Assert.AreEqual(0, calc.TypoCount);
-            Assert.AreEqual(100.0f, calc.AccuracyPercentage);
+            Assert.AreEqual(0.0f, calc.AccuracyPercentage);
             Assert.AreEqual(0.0f, calc.WPM);
         }
 

@@ -218,8 +218,10 @@ namespace TypeStrike.Editor
             var wave2 = AssetDatabase.LoadAssetAtPath<WaveData>("Assets/Data/Wave2.asset");
             var wave3 = AssetDatabase.LoadAssetAtPath<WaveData>("Assets/Data/Wave3.asset");
             var wave4 = AssetDatabase.LoadAssetAtPath<WaveData>("Assets/Data/Wave4.asset");
+            var wave5 = AssetDatabase.LoadAssetAtPath<WaveData>("Assets/Data/Wave5.asset");
+            var wave6 = AssetDatabase.LoadAssetAtPath<WaveData>("Assets/Data/Wave6.asset");
 
-            var wavesList = new List<WaveData> { wave1, wave2, wave3, wave4 };
+            var wavesList = new List<WaveData> { wave1, wave2, wave3, wave4, wave5, wave6 };
             var wavesProp = soDirector.FindProperty("waves");
             wavesProp.arraySize = wavesList.Count;
             for (int i = 0; i < wavesList.Count; i++)
@@ -242,7 +244,7 @@ namespace TypeStrike.Editor
                 "Scene Setup Successful! 🎉",
                 "HUD Canvas, TextMeshPro elements, and all Game Managers have been completely wired up!\n\n" +
                 "• HUDController linked to all 6 text displays\n" +
-                "• GameManager linked with Waves 1-4, WordBank & PoolManager\n" +
+                "• GameManager linked with Waves 1-6, WordBank & PoolManager\n" +
                 "• Test ships removed for clean wave spawning\n\n" +
                 "Press Play (▶️) to play the game!",
                 "Let's Play!"

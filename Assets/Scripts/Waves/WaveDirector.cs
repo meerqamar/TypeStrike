@@ -27,6 +27,25 @@ namespace TypeStrike.Waves
         [SerializeField] private float maxSpawnX = 2.2f;
         [SerializeField] private float spawnY = 5.5f;
 
+        [Header("Level / Wave Scaling")]
+        [Tooltip("Speed multiplier added per wave index (e.g., 0.15 = +15% faster each wave).")]
+        [SerializeField] private float speedIncreasePerWave = 0.15f;
+
+        [Tooltip("Maximum speed multiplier cap so higher waves stay playable.")]
+        [SerializeField] private float maxSpeedMultiplier = 2.5f;
+
+        [Tooltip("Spawn delay multiplier per wave index (e.g., -0.08 = 8% shorter delay each wave).")]
+        [SerializeField] private float spawnDelayChangePerWave = -0.08f;
+
+        [Tooltip("Minimum delay in seconds between spawns even at high waves.")]
+        [SerializeField] private float minSpawnDelay = 0.15f;
+
+        [Tooltip("Extra horizontal jitter added as wave index increases.")]
+        [SerializeField] private float extraJitterPerWave = 0.08f;
+
+        [Tooltip("Maximum horizontal jitter allowed.")]
+        [SerializeField] private float maxJitter = 0.75f;
+
         // Events per AGENTS.md
         public static event Action<int> OnWaveStarted;
         public static event Action OnWaveCleared;
@@ -40,6 +59,12 @@ namespace TypeStrike.Waves
         public int CurrentSpawnIndex => _currentSpawnIndex;
         public bool IsWaveActive => _isWaveActive;
         public WaveData CurrentWave => (waves != null && _currentWaveIndex < waves.Length) ? waves[_currentWaveIndex] : null;
+
+        public float CurrentSpeedMultiplier =>
+            Mathf.Min(maxSpeedMultiplier, 1f + Mathf.Max(0, _currentWaveIndex) * speedIncreasePerWave);
+
+        public float CurrentSpawnDelayMultiplier =>
+            Mathf.Max(0.25f, 1f + Mathf.Max(0, _currentWaveIndex) * spawnDelayChangePerWave);
 
         private void Awake()
         {
@@ -77,7 +102,7 @@ namespace TypeStrike.Waves
 
         public void StartWave(int waveIndex)
         {
-            if (waves == null || waveIndex >= waves.Length)
+            if (waves == null || waveIndex < 0 || waveIndex >= waves.Length)
                 return;
 
             _currentWaveIndex = waveIndex;
@@ -87,7 +112,7 @@ namespace TypeStrike.Waves
 
             int waveNumber = waves[_currentWaveIndex] != null ? waves[_currentWaveIndex].WaveNumber : (_currentWaveIndex + 1);
             OnWaveStarted?.Invoke(waveNumber);
-            Debug.Log($"[WaveDirector] Wave {waveNumber} Started!");
+            Debug.Log($"[WaveDirector] Wave {waveNumber} Started! Speed Mult: {CurrentSpeedMultiplier:F2}x");
         }
 
         private void Update()
@@ -109,8 +134,9 @@ namespace TypeStrike.Waves
                 {
                     _spawnTimer += Time.deltaTime;
                     var entry = CurrentWave.Spawns[_currentSpawnIndex];
+                    float scaledDelay = Mathf.Max(minSpawnDelay, entry.delayAfterPrevious * CurrentSpawnDelayMultiplier);
 
-                    if (_spawnTimer >= entry.delayAfterPrevious)
+                    if (_spawnTimer >= scaledDelay)
                     {
                         _spawnTimer = 0f;
                         SpawnNextEnemy(entry);
@@ -133,15 +159,20 @@ namespace TypeStrike.Waves
             if (enemyFactory == null || entry.enemyData == null)
                 return;
 
-            // Distribute across 3 distinct flight lanes (Left, Center, Right) with subtle organic jitter
-            // Prevents ships and words from overlapping/clumping, creating a clean arcade sequence!
+            // Distribute across 3 distinct flight lanes (Left, Center, Right) with wave-scaled jitter
             float[] lanes = new float[] { -1.5f, 0f, 1.5f };
             float baseLane = lanes[_currentSpawnIndex % lanes.Length];
-            float jitter = UnityEngine.Random.Range(-0.35f, 0.35f);
+            float jitterRange = Mathf.Min(maxJitter, 0.35f + Mathf.Max(0, _currentWaveIndex) * extraJitterPerWave);
+            float jitter = UnityEngine.Random.Range(-jitterRange, jitterRange);
             float spawnX = Mathf.Clamp(baseLane + jitter, minSpawnX, maxSpawnX);
 
             Vector2 spawnPos = new Vector2(spawnX, spawnY);
-            enemyFactory.SpawnEnemy(entry.enemyData, spawnPos);
+            EnemyShip spawnedShip = enemyFactory.SpawnEnemy(entry.enemyData, spawnPos);
+
+            if (spawnedShip != null)
+            {
+                spawnedShip.SetSpeed(spawnedShip.Speed * CurrentSpeedMultiplier);
+            }
         }
 
         private void HandleWaveCleared()

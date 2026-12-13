@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acc69162c86650943b8f24171e15892b, type: 3}
+  m_Name: Wave5
+  m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Data.WaveData
+  waveNumber: 5
+  spawns:
+  - enemyData: {fileID: 11400000, guid: 1eee0cb2d1d236145ad1e8197a18cdda, type: 2}
+    delayAfterPrevious: 0.53
+  - enemyData: {fileID: 11400000, guid: 111c2f863de478f42b8f5b73e500a75f, type: 2}
+    delayAfterPrevious: 1.87
+  - enemyData: {fileID: 11400000, guid: 111c2f863de478f42b8f5b73e500a75f, type: 2}
+    delayAfterPrevious: 3.03
+  - enemyData: {fileID: 11400000, guid: 0cef5809fbd36424e9ee3feda27bc472, type: 2}
+    delayAfterPrevious: 4.15
+  - enemyData: {fileID: 11400000, guid: 4781f15bfe953694fbce2925d580873e, type: 2}
+    delayAfterPrevious: 5.1
+  - enemyData: {fileID: 11400000, guid: 0cef5809fbd36424e9ee3feda27bc472, type: 2}
+    delayAfterPrevious: 6.01
+  - enemyData: {fileID: 11400000, guid: 0cef5809fbd36424e9ee3feda27bc472, type: 2}
+    delayAfterPrevious: 7.75
