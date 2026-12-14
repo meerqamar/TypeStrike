@@ -133,7 +133,7 @@ namespace TypeStrike.Editor
             }
 
             // Create TMP Text elements
-            var hullText = GetOrCreateTMPText(canvas.transform, "HullText", "HULL: 8/8", 32,
+            var hullText = GetOrCreateTMPText(canvas.transform, "HullText", "LIVES: 8/8", 32,
                 anchorMin: new Vector2(0f, 1f), anchorMax: new Vector2(0f, 1f), pivot: new Vector2(0f, 1f),
                 anchoredPos: new Vector2(40f, -40f), size: new Vector2(350f, 50f), TextAlignmentOptions.TopLeft);
 

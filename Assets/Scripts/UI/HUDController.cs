@@ -27,10 +27,12 @@ namespace TypeStrike.UI
         [SerializeField] private TMP_Text chargeText;
         [SerializeField] private float waveStartBannerDuration = 2.4f;
 
+        private GameObject _topBar;
         private TextMeshProUGUI _breachBannerText;
         private float _breachBannerTimer;
         private TextMeshProUGUI _waveBannerText;
         private float _waveBannerTimer;
+        private bool _hudVisible = true;
 
         #region Pure Formatting Helpers (100% Unit Test Preserved)
 
@@ -68,37 +70,37 @@ namespace TypeStrike.UI
             string lostPips = new string('□', max - safeCurrent);
 
             string pipColor = safeCurrent <= 2 ? "#FF3355" : (safeCurrent <= 4 ? "#FFAA00" : "#00FF88");
-            return $"<color=#88CCFF>HULL:</color> <color={pipColor}>{activePips}</color><color=#445566>{lostPips}</color> ({safeCurrent}/{max})";
+            return $"<color=#B8B0FF>LIVES:</color> <color={pipColor}>{activePips}</color><color=#445566>{lostPips}</color> ({safeCurrent}/{max})";
         }
 
         public static string FormatChargeVisual(int charge, bool isCharged)
         {
             if (isCharged || charge >= 100)
             {
-                return "<color=#FFAA00><b>⚡ CHARGE [READY] — PRESS [SPACE] ⚡</b></color>";
+                return "<color=#FFD166><b>>> CHARGE [READY] - PRESS [SPACE] <<</b></color>";
             }
 
             int filled = Mathf.Clamp(charge / 10, 0, 10);
             int empty = 10 - filled;
-            string bar = $"<color=#00FFFF>{new string('■', filled)}</color><color=#223344>{new string('■', empty)}</color>";
-            return $"<color=#88CCFF>CHARGE:</color> [ {bar} ] <color=#FFFFFF><b>{charge}%</b></color>";
+            string bar = $"<color=#4CE8FF>{new string('■', filled)}</color><color=#2B245C>{new string('■', empty)}</color>";
+            return $"<color=#B8B0FF>CHARGE:</color> [ {bar} ] <color=#FFFFFF><b>{charge}%</b></color>";
         }
 
         public static string FormatComboVisual(int combo)
         {
             if (combo <= 1) return string.Empty;
-            if (combo >= 5) return "<color=#FF3355><b>⚡ MAX COMBO x5 ⚡</b></color>";
-            return $"<color=#FFAA00><b>🔥 COMBO x{combo}</b></color>";
+            if (combo >= 5) return "<color=#FF4D8D><b>MAX COMBO x5</b></color>";
+            return $"<color=#FFD166><b>COMBO x{combo}</b></color>";
         }
 
         public static string FormatScoreVisual(int score) =>
-            $"<color=#88CCFF>SCORE:</color> <color=#FFFFFF><b>{Math.Max(0, score):D5}</b></color>";
+            $"<color=#B8B0FF>SCORE:</color> <color=#FFFFFF><b>{Math.Max(0, score):D5}</b></color>";
 
         public static string FormatWaveVisual(int wave) =>
-            $"<color=#88CCFF>SECTOR:</color> <color=#00FFFF><b>0{Math.Max(1, wave)}</b></color>";
+            $"<color=#B8B0FF>SECTOR:</color> <color=#4CE8FF><b>0{Math.Max(1, wave)}</b></color>";
 
         public static string FormatStatsVisual(float wpm, float acc) =>
-            $"<color=#88CCFF>SPEED:</color> <b>{Mathf.RoundToInt(Math.Max(0, wpm))} WPM</b>  <color=#88CCFF>ACC:</color> <b>{Mathf.RoundToInt(Mathf.Clamp(acc, 0f, 100f))}%</b>";
+            $"<color=#B8B0FF>SPEED:</color> <color=#FFFFFF><b>{Mathf.RoundToInt(Math.Max(0, wpm))} WPM</b></color>   <color=#B8B0FF>ACC:</color> <color=#FFFFFF><b>{Mathf.RoundToInt(Mathf.Clamp(acc, 0f, 100f))}%</b></color>";
 
         #endregion
 
@@ -107,39 +109,45 @@ namespace TypeStrike.UI
             // Ensure Canvas is never scaled to zero
             transform.localScale = Vector3.one;
             EnsureHUDFrame();
+            ConfigureHudTextLayout();
         }
 
         private void EnsureHUDFrame()
         {
-            // Create a modern translucent sci-fi top bar if not already present
-            if (transform.Find("HUD_TopBar") == null)
+            // Clean cosmic indigo top bar that comfortably encloses both HUD rows (112px height)
+            var existingBar = transform.Find("HUD_TopBar");
+            if (existingBar == null)
             {
-                var topBar = new GameObject("HUD_TopBar", typeof(RectTransform));
-                topBar.transform.SetParent(transform, false);
-                topBar.transform.SetAsFirstSibling(); // Render behind HUD text
+                _topBar = new GameObject("HUD_TopBar", typeof(RectTransform));
+                _topBar.transform.SetParent(transform, false);
+                _topBar.transform.SetAsFirstSibling(); // Render behind HUD text
 
-                var rt = topBar.GetComponent<RectTransform>();
+                var rt = _topBar.GetComponent<RectTransform>();
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(0.5f, 1f);
                 rt.anchoredPosition = Vector2.zero;
-                rt.sizeDelta = new Vector2(0f, 100f);
+                rt.sizeDelta = new Vector2(0f, 112f);
 
-                var img = topBar.AddComponent<Image>();
-                img.color = new Color(0.04f, 0.07f, 0.14f, 0.82f); // Deep translucent navy
+                var img = _topBar.AddComponent<Image>();
+                img.color = new Color(0.08f, 0.05f, 0.22f, 0.80f); // Cosmic deep indigo
 
-                // Accent cyan bottom border line
+                // Subtle cyan-violet bottom divider line
                 var border = new GameObject("AccentLine", typeof(RectTransform));
-                border.transform.SetParent(topBar.transform, false);
+                border.transform.SetParent(_topBar.transform, false);
                 var borderRt = border.GetComponent<RectTransform>();
                 borderRt.anchorMin = new Vector2(0f, 0f);
                 borderRt.anchorMax = new Vector2(1f, 0f);
                 borderRt.pivot = new Vector2(0.5f, 0f);
                 borderRt.anchoredPosition = Vector2.zero;
-                borderRt.sizeDelta = new Vector2(0f, 2.5f);
+                borderRt.sizeDelta = new Vector2(0f, 2f);
 
                 var borderImg = border.AddComponent<Image>();
-                borderImg.color = new Color(0f, 0.85f, 1f, 0.45f); // Glowing cyan divider
+                borderImg.color = new Color(0.30f, 0.91f, 1f, 0.45f);
+            }
+            else
+            {
+                _topBar = existingBar.gameObject;
             }
 
             // Create Breach Warning Banner below the top bar
@@ -152,11 +160,11 @@ namespace TypeStrike.UI
                 rt.anchorMin = new Vector2(0.5f, 1f);
                 rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -108f);
-                rt.sizeDelta = new Vector2(900f, 50f);
+                rt.anchoredPosition = new Vector2(0f, -124f);
+                rt.sizeDelta = new Vector2(920f, 48f);
 
                 _breachBannerText = bannerGO.GetComponent<TextMeshProUGUI>();
-                _breachBannerText.fontSize = 24;
+                _breachBannerText.fontSize = 23;
                 _breachBannerText.fontStyle = FontStyles.Bold;
                 _breachBannerText.alignment = TextAlignmentOptions.Center;
                 bannerGO.SetActive(false);
@@ -169,13 +177,13 @@ namespace TypeStrike.UI
                 bannerGO.transform.SetParent(transform, false);
 
                 var rt = bannerGO.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0.5f, 0.65f);
-                rt.anchorMax = new Vector2(0.5f, 0.65f);
+                rt.anchorMin = new Vector2(0.5f, 0.68f);
+                rt.anchorMax = new Vector2(0.5f, 0.68f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(1000f, 80f);
+                rt.sizeDelta = new Vector2(900f, 70f);
 
                 _waveBannerText = bannerGO.GetComponent<TextMeshProUGUI>();
-                _waveBannerText.fontSize = 32;
+                _waveBannerText.fontSize = 34;
                 _waveBannerText.fontStyle = FontStyles.Bold;
                 _waveBannerText.alignment = TextAlignmentOptions.Center;
                 bannerGO.SetActive(false);
@@ -184,6 +192,32 @@ namespace TypeStrike.UI
             {
                 _waveBannerText = waveBanner.GetComponent<TextMeshProUGUI>();
             }
+        }
+
+        private void ConfigureHudTextLayout()
+        {
+            ConfigureHudLabel(hullText, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -16f), new Vector2(520f, 40f), 26f, TextAlignmentOptions.MidlineLeft);
+            ConfigureHudLabel(waveText, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -58f), new Vector2(420f, 36f), 22f, TextAlignmentOptions.MidlineLeft);
+            ConfigureHudLabel(statsText, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(620f, 40f), 24f, TextAlignmentOptions.Center);
+            ConfigureHudLabel(scoreText, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -16f), new Vector2(480f, 40f), 26f, TextAlignmentOptions.MidlineRight);
+            ConfigureHudLabel(comboText, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -58f), new Vector2(480f, 36f), 22f, TextAlignmentOptions.MidlineRight);
+            ConfigureHudLabel(chargeText, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 24f), new Vector2(620f, 40f), 24f, TextAlignmentOptions.MidlineLeft);
+        }
+
+        private static void ConfigureHudLabel(TMP_Text label, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, float fontSize, TextAlignmentOptions alignment)
+        {
+            if (label == null) return;
+
+            var rt = label.rectTransform;
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            label.fontSize = fontSize;
+            label.alignment = alignment;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         private void OnEnable()
@@ -212,6 +246,8 @@ namespace TypeStrike.UI
 
         private void Update()
         {
+            UpdateHudVisibility();
+
             if (_breachBannerTimer > 0f)
             {
                 _breachBannerTimer -= Time.deltaTime;
@@ -231,6 +267,27 @@ namespace TypeStrike.UI
             }
         }
 
+        private void UpdateHudVisibility()
+        {
+            bool shouldShow = GameManager.Instance == null || GameManager.Instance.CurrentState != GameFlowState.Menu;
+            if (shouldShow == _hudVisible)
+                return;
+
+            SetHudVisible(shouldShow);
+        }
+
+        private void SetHudVisible(bool visible)
+        {
+            _hudVisible = visible;
+            if (_topBar != null) _topBar.SetActive(visible);
+            if (scoreText != null) scoreText.gameObject.SetActive(visible);
+            if (comboText != null) comboText.gameObject.SetActive(visible);
+            if (hullText != null) hullText.gameObject.SetActive(visible);
+            if (waveText != null) waveText.gameObject.SetActive(visible);
+            if (statsText != null) statsText.gameObject.SetActive(visible);
+            if (chargeText != null) chargeText.gameObject.SetActive(visible);
+        }
+
         private void HandleReachedBase(int damage)
         {
             if (_breachBannerText != null)
@@ -239,7 +296,8 @@ namespace TypeStrike.UI
                 int maxHull = GameManager.Instance != null ? GameManager.Instance.MaxHull : 8;
 
                 string criticalWarning = currentHull <= 2 ? " -- [CRITICAL DAMAGE!]" : string.Empty;
-                _breachBannerText.text = $"<color=#FF2244><b>[!] BASE BREACH! -{damage} HULL  [{currentHull}/{maxHull} REMAINING]{criticalWarning} [!]</b></color>";
+                string lifeUnit = damage == 1 ? "LIFE" : "LIVES";
+                _breachBannerText.text = $"<color=#FF3366><b>[!] BASE BREACH! -{damage} {lifeUnit}  [{currentHull}/{maxHull} REMAINING]{criticalWarning} [!]</b></color>";
                 _breachBannerText.gameObject.SetActive(true);
                 _breachBannerTimer = 2.4f;
             }
@@ -258,6 +316,7 @@ namespace TypeStrike.UI
             int initialWave = WaveDirector.Instance != null && WaveDirector.Instance.CurrentWave != null
                 ? WaveDirector.Instance.CurrentWave.WaveNumber
                 : 1;
+            float initialAcc = ScoreTracker.Instance != null ? ScoreTracker.Instance.Accuracy : 0f;
 
             HandleScoreChanged(initialScore);
             HandleComboChanged(initialCombo);
@@ -266,8 +325,11 @@ namespace TypeStrike.UI
             {
                 waveText.text = FormatWaveVisual(initialWave);
             }
-            HandleStatsChanged(0f, 100f);
+            HandleStatsChanged(0f, initialAcc);
             HandleChargeChanged(0, false);
+
+            bool showImmediately = GameManager.Instance == null || GameManager.Instance.CurrentState != GameFlowState.Menu;
+            SetHudVisible(showImmediately);
         }
 
         private void HandleScoreChanged(int score)
