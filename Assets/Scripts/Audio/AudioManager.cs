@@ -82,6 +82,17 @@ namespace TypeStrike.Audio
 
         private const int SampleRate = 44100;
 
+        // Persisted player audio preferences
+        private const string MusicVolKey = "TypeStrike_MusicVol";
+        private const string SfxVolKey = "TypeStrike_SfxVol";
+        private const string MutedKey = "TypeStrike_Muted";
+        public const float DefaultMusicVolume = 0.45f;
+        public const float DefaultSfxVolume = 0.85f;
+
+        public float MusicVolume { get; private set; } = DefaultMusicVolume;
+        public float SfxVolume { get; private set; } = DefaultSfxVolume;
+        public bool IsMuted { get; private set; }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -91,9 +102,76 @@ namespace TypeStrike.Audio
             }
             Instance = this;
 
+            LoadAudioSettings();
             SetupAudioSources();
             EnsureProceduralAudioClips();
             StartArcadeMusic();
+            ApplyAudioSettings();
+        }
+
+        private void LoadAudioSettings()
+        {
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolKey, DefaultMusicVolume));
+            SfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolKey, DefaultSfxVolume));
+            IsMuted = PlayerPrefs.GetInt(MutedKey, 0) == 1;
+        }
+
+        public void SetMusicVolume(float value)
+        {
+            MusicVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(MusicVolKey, MusicVolume);
+            PlayerPrefs.Save();
+            ApplyAudioSettings();
+        }
+
+        public void SetSfxVolume(float value)
+        {
+            SfxVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(SfxVolKey, SfxVolume);
+            PlayerPrefs.Save();
+            ApplyAudioSettings();
+        }
+
+        public void SetMuted(bool muted)
+        {
+            IsMuted = muted;
+            PlayerPrefs.SetInt(MutedKey, muted ? 1 : 0);
+            PlayerPrefs.Save();
+            ApplyAudioSettings();
+        }
+
+        public void ResetAudioSettings()
+        {
+            MusicVolume = DefaultMusicVolume;
+            SfxVolume = DefaultSfxVolume;
+            IsMuted = false;
+            PlayerPrefs.SetFloat(MusicVolKey, MusicVolume);
+            PlayerPrefs.SetFloat(SfxVolKey, SfxVolume);
+            PlayerPrefs.SetInt(MutedKey, 0);
+            PlayerPrefs.Save();
+            ApplyAudioSettings();
+        }
+
+        public void PlaySfxPreview()
+        {
+            if (!IsMuted && letterCorrectClip != null)
+            {
+                PlayClip(letterCorrectClip);
+            }
+        }
+
+        private void ApplyAudioSettings()
+        {
+            if (musicSource != null)
+            {
+                musicSource.volume = IsMuted ? 0f : MusicVolume;
+                musicSource.mute = IsMuted;
+            }
+            if (sfxSource != null)
+            {
+                sfxSource.volume = IsMuted ? 0f : SfxVolume;
+                sfxSource.mute = IsMuted;
+            }
         }
 
         private void SetupAudioSources()
@@ -147,7 +225,8 @@ namespace TypeStrike.Audio
                     musicSource.clip = CreateSynthwaveThemeClip();
                 }
 
-                musicSource.volume = 0.45f;
+                musicSource.volume = IsMuted ? 0f : MusicVolume;
+                musicSource.mute = IsMuted;
                 musicSource.loop = true;
                 musicSource.Play();
             }

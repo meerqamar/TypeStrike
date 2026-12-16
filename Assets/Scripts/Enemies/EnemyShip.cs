@@ -30,7 +30,7 @@ namespace TypeStrike.Enemies
         [Header("Movement & Base")]
         [SerializeField] private float speed = 1.0f;
         [SerializeField] private float baseLineY = -4.0f;
-        [SerializeField] private float spawnDelay = 0.5f;
+        [SerializeField] private float spawnDelay = 0.05f;
 
         [Header("Typing & Display")]
         [SerializeField] private string word;
@@ -139,6 +139,18 @@ namespace TypeStrike.Enemies
             if (wordDisplay != null && !string.IsNullOrEmpty(newWord))
             {
                 wordDisplay.SetWord(newWord);
+            }
+        }
+
+        /// <summary>
+        /// Allows runtime-constructed subclasses (e.g., OvermindBoss) to attach a WordDisplay cleanly.
+        /// </summary>
+        protected void AttachWordDisplay(WordDisplay display)
+        {
+            wordDisplay = display;
+            if (wordDisplay != null && !string.IsNullOrEmpty(word))
+            {
+                wordDisplay.SetWord(word);
             }
         }
 

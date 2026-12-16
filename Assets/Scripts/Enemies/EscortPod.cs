@@ -32,6 +32,24 @@ namespace TypeStrike.Enemies
         /// </summary>
         public static event Action OnPodDocked;
 
+        protected override void Start()
+        {
+            base.Start();
+            if (WordDisplayComponent != null)
+            {
+                WordDisplayComponent.SetAllyStyle(true);
+            }
+        }
+
+        public override void SetWord(string newWord)
+        {
+            if (WordDisplayComponent != null)
+            {
+                WordDisplayComponent.SetAllyStyle(true);
+            }
+            base.SetWord(newWord);
+        }
+
         /// <summary>
         /// Evaluates Boolean Rule 3: NOT(W && A) == !W || !A.
         /// Returns true if no friendly fire penalty applies, false if penalty should apply.

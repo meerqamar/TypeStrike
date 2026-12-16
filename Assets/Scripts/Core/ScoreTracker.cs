@@ -17,6 +17,12 @@ namespace TypeStrike.Core
 
         private readonly ScoreCalculator _calculator = new ScoreCalculator();
 
+        // Active typing burst window: WPM clock only ticks while player is actively typing a word,
+        // pausing immediately after word completion or > 1.2s idle so spawn gaps never drag down WPM.
+        private const float ActiveTypingWindowSeconds = 1.2f;
+        private const float FirstKeystrokeFloorSeconds = 0.15f;
+        private float _activeTypingTimer;
+
         // Exposed metrics
         public int Score => _calculator.Score;
         public int ComboMultiplier => _calculator.ComboMultiplier;
@@ -67,18 +73,27 @@ namespace TypeStrike.Core
 
         private void Update()
         {
-            // Accumulate gameplay time for WPM calculation only during active play when enemies are actually on screen
-            // Freezes WPM timer when screen is empty between spawns and between waves, preventing unfair WPM decay!
+            // Advance WPM clock ONLY while the player is actively typing a word.
+            // Pauses automatically between words, between spawns, and while green Escort Pods drift by.
             if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameFlowState.Playing
-                && EnemyShip.ActiveShips != null && EnemyShip.ActiveShips.Count > 0)
+                && _activeTypingTimer > 0f)
             {
-                _calculator.AdvanceTime(Time.deltaTime);
+                float dt = Time.deltaTime;
+                _activeTypingTimer = Mathf.Max(0f, _activeTypingTimer - dt);
+                _calculator.AdvanceTime(dt);
                 OnStatsChanged?.Invoke(_calculator.WPM, _calculator.AccuracyPercentage);
             }
         }
 
         private void HandleLetterTyped(char c, bool correct)
         {
+            // Seed a tiny time floor on the very first keystroke so WPM starts smoothly instead of spiking
+            if (_calculator.ElapsedTimeSeconds <= 0f)
+            {
+                _calculator.AdvanceTime(FirstKeystrokeFloorSeconds);
+            }
+            _activeTypingTimer = ActiveTypingWindowSeconds;
+
             _calculator.RegisterLetterTyped(c, correct);
 
             OnScoreChanged?.Invoke(_calculator.Score);
@@ -88,6 +103,9 @@ namespace TypeStrike.Core
 
         private void HandleShipDestroyed(int bonusPoints)
         {
+            // Pause WPM clock immediately once the word/ship is finished so waiting for the next target doesn't penalize WPM
+            _activeTypingTimer = 0f;
+
             // When an enemy is destroyed, its word was completed and kill bonus is awarded
             _calculator.RegisterWordCompleted();
             _calculator.AddBonusPoints(bonusPoints);
@@ -138,6 +156,7 @@ namespace TypeStrike.Core
         /// </summary>
         public void ResetScore()
         {
+            _activeTypingTimer = 0f;
             _calculator.Reset();
             OnScoreChanged?.Invoke(_calculator.Score);
             OnComboChanged?.Invoke(_calculator.ComboMultiplier);

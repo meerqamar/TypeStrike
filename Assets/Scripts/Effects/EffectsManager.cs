@@ -44,6 +44,9 @@ namespace TypeStrike.Effects
         private float _shakeMagnitude;
         private bool _isShaking;
 
+        private const string ScreenShakeKey = "TypeStrike_ScreenShake";
+        public bool ScreenShakeEnabled { get; private set; } = true;
+
         // Parallax starfield tracking
         private Transform[] _stars;
         private float[] _starSpeeds;
@@ -56,6 +59,7 @@ namespace TypeStrike.Effects
                 return;
             }
             Instance = this;
+            ScreenShakeEnabled = PlayerPrefs.GetInt(ScreenShakeKey, 1) == 1;
 
             if (targetCamera == null)
             {
@@ -231,9 +235,21 @@ namespace TypeStrike.Effects
             TriggerShake(ScreenShakeLogic.FriendlyFireDuration, ScreenShakeLogic.FriendlyFireMagnitude);
         }
 
+        public void SetScreenShakeEnabled(bool enabled)
+        {
+            ScreenShakeEnabled = enabled;
+            PlayerPrefs.SetInt(ScreenShakeKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            if (!enabled && _isShaking && targetCamera != null)
+            {
+                _isShaking = false;
+                targetCamera.transform.position = _originalCamPos;
+            }
+        }
+
         public void TriggerShake(float duration, float magnitude)
         {
-            if (duration <= 0f || magnitude <= 0f)
+            if (!ScreenShakeEnabled || duration <= 0f || magnitude <= 0f)
                 return;
 
             _shakeDuration = duration;

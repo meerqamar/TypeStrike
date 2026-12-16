@@ -14,3 +14,5 @@
 *.pidb
 *.booproj
 Assets/_Recovery/
+Assets/StreamingAssets/google_oauth.json
+Assets/StreamingAssets/google_oauth.json.meta

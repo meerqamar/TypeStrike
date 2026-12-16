@@ -127,11 +127,13 @@ namespace TypeStrike.UI
         private void OnEnable()
         {
             ShieldedCruiser.OnShotAbsorbed += HandleShotAbsorbed;
+            OvermindBoss.OnShotAbsorbed += HandleShotAbsorbed;
         }
 
         private void OnDisable()
         {
             ShieldedCruiser.OnShotAbsorbed -= HandleShotAbsorbed;
+            OvermindBoss.OnShotAbsorbed -= HandleShotAbsorbed;
         }
 
         private void Update()
@@ -157,6 +159,28 @@ namespace TypeStrike.UI
         }
 
         /// <summary>
+        /// Scrambles a small fraction of characters as Halo-9 Hull drops (Proposal Sec 1.5 & CRC Card #23).
+        /// </summary>
+        public static string ApplyHullScramble(string message, int currentHull, int maxHull)
+        {
+            if (string.IsNullOrEmpty(message) || maxHull <= 0 || currentHull > maxHull / 2)
+                return message;
+
+            // Only scramble noticeably when Hull <= 4 (50%): mild at 4, stronger at 1-2
+            float severity = Mathf.Clamp01((float)(maxHull / 2 - currentHull + 1) / (maxHull / 2f + 1f)) * 0.22f;
+            char[] chars = message.ToCharArray();
+            char[] glitchChars = { '#', '*', '~', '/' };
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (char.IsLetter(chars[i]) && ((i * 37 + currentHull * 13) % 100) < severity * 100f)
+                {
+                    chars[i] = glitchChars[(i + currentHull) % glitchChars.Length];
+                }
+            }
+            return new string(chars);
+        }
+
+        /// <summary>
         /// Broadcasts a dialogue message to the player HUD.
         /// </summary>
         public void Broadcast(string message, float duration = -1f)
@@ -164,9 +188,17 @@ namespace TypeStrike.UI
             if (string.IsNullOrEmpty(message))
                 return;
 
+            int hull = Core.GameManager.Instance != null ? Core.GameManager.Instance.CurrentHull : 8;
+            int maxHull = Core.GameManager.Instance != null ? Core.GameManager.Instance.MaxHull : 8;
+            string rendered = ApplyHullScramble(message, hull, maxHull);
+
             if (dialogueText != null)
             {
-                dialogueText.text = $"[RELAY AI] {message}";
+                var uiFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Roboto-Bold SDF");
+                if (uiFont != null) dialogueText.font = uiFont;
+                dialogueText.fontSize = 18f;
+                dialogueText.color = hull <= 2 ? new Color(1f, 0.55f, 0.65f, 1f) : new Color(0.45f, 0.90f, 1f, 1f);
+                dialogueText.text = $"[RELAY] {rendered}";
                 dialogueText.gameObject.SetActive(true);
             }
 

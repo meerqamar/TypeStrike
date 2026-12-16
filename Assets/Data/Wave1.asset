@@ -14,9 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Data.WaveData
   waveNumber: 1
   spawns:
-  - enemyData: {fileID: 11400000, guid: 1eee0cb2d1d236145ad1e8197a18cdda, type: 2}
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
     delayAfterPrevious: 0.5
-  - enemyData: {fileID: 11400000, guid: 1eee0cb2d1d236145ad1e8197a18cdda, type: 2}
-    delayAfterPrevious: 5.64
-  - enemyData: {fileID: 11400000, guid: 4781f15bfe953694fbce2925d580873e, type: 2}
-    delayAfterPrevious: 5.46
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.5
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8
+  - enemyData: {fileID: 11400000, guid: 775af9065280b554b8b25ee68185768e, type: 2}
+    delayAfterPrevious: 1.8

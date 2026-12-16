@@ -183,6 +183,7 @@ namespace TypeStrike.Editor
 
             if (gmObj.GetComponent<ScoreTracker>() == null) gmObj.AddComponent<ScoreTracker>();
             if (gmObj.GetComponent<ChargeMeter>() == null) gmObj.AddComponent<ChargeMeter>();
+            if (gmObj.GetComponent<GoogleAuthManager>() == null) gmObj.AddComponent<GoogleAuthManager>();
             if (gmObj.GetComponent<ScreenController>() == null) gmObj.AddComponent<ScreenController>();
             if (gmObj.GetComponent<EffectsManager>() == null) gmObj.AddComponent<EffectsManager>();
             if (gmObj.GetComponent<TypeStrike.Audio.AudioManager>() == null) gmObj.AddComponent<TypeStrike.Audio.AudioManager>();

@@ -402,6 +402,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 319149267}
+  - component: {fileID: 319149268}
   - component: {fileID: 319149266}
   - component: {fileID: 319149265}
   - component: {fileID: 319149264}
@@ -439,15 +440,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8379d63bcb0932455babab68ac2dc01c, type: 2}
   - {fileID: 11400000, guid: ecf73ae74b6c1a5d1a524c4032ffa6bc, type: 2}
   enemyFactory: {fileID: 319149258}
-  minSpawnX: -2.2
-  maxSpawnX: 2.2
-  spawnY: 5.5
-  speedIncreasePerWave: 0.15
-  maxSpeedMultiplier: 2.5
-  spawnDelayChangePerWave: -0.08
-  minSpawnDelay: 0.15
-  extraJitterPerWave: 0.08
-  maxJitter: 0.75
+  minSpawnX: -5.8
+  maxSpawnX: 5.8
+  spawnY: 5.1
+  baseWaveSpeedMultiplier: 0.38
+  speedIncreasePerWave: 0.13
+  maxSpeedMultiplier: 1.15
+  baseSpawnInterval: 2.6
+  spawnIntervalStepPerWave: 0.28
+  minSpawnDelay: 1.1
+  salvoStaggerDelay: 0.55
+  extraJitterPerWave: 0.05
+  maxJitter: 0.45
 --- !u!114 &319149258
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -542,6 +546,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9865f679d8d7f0e4f8f4f71221d42375, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.UI.ScreenController
+  signInPanel: {fileID: 0}
   welcomePanel: {fileID: 0}
   helpPanel: {fileID: 0}
   pausePanel: {fileID: 0}
@@ -599,6 +604,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &319149268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 319149256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ee25f208d7c4ee3a83b489fcf72e524, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TypeStrike.Runtime::TypeStrike.Core.GoogleAuthManager
+  clientId: 
+  clientSecret: 
+  authTimeoutSeconds: 180
 --- !u!1 &472389467
 GameObject:
   m_ObjectHideFlags: 0
@@ -1393,7 +1413,7 @@ RectTransform:
   m_GameObject: {fileID: 1063867118}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 833795985}
