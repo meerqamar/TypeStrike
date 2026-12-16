@@ -1,20 +1,26 @@
 # TypeStrike
 
-A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **EC-334 Game Design & Development**. Defend your base line against descending enemy craft across six escalating sectors while applying **Boolean logic** and **De Morgan's Law** directly in combat.
+A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **EC-334 Game Design & Development**. Defend station **Halo-9** against descending alien craft across six escalating waves while applying **Boolean logic** and **De Morgan's Law** directly in combat.
 
 ---
 
 ## Gameplay & Mechanics
 
 - **Target Lock-On & Typing:** Type the first letter of any descending enemy word to lock onto the lowest matching ship on screen. Each correct keystroke fires a laser bolt from your fighter; typos reset your combo and reduce Charge.
-- **Lives & Base Defense Line:** Start with **8 Lives** (`HullTracker.MaxHull`). Crossing the bottom neon defense line damages your lives depending on the craft type.
+- **Lives / Hull Defense Line:** Start with **8 Lives** (`HullTracker.MaxHull = 8`), displayed as 8 glowing HUD segments. Enemies crossing the bottom defense barrier reduce Lives based on ship class.
 - **Charge Meter (`0% – 100%`):**
   - Clean word kill: `+10%`
   - Allied Escort Pod docked: `+30%`
   - Typo: `-20%` | Cancel lock (`[Backspace]`): `-10%`
   - Press **`[Space]`** at **100% Charge** to unleash a **Charge Burst**, destroying lower-screen enemies.
-- **Combo & Stats:** Consecutive clean words build a score multiplier up to **x5**. Live **WPM** and **Accuracy** update dynamically (the WPM timer pauses automatically between waves when no enemies are on screen).
-- **Escalating Waves (Waves 1–6):** `WaveDirector` distributes spawns across three lanes and scales enemy speed (`+15%` per wave, capped at `2.5x`) and spawn cadence each sector.
+- **Combo & Active WPM:** Consecutive clean words build a score multiplier up to **x5**. Live **WPM** measures active typing time only — pausing cleanly between words, spawn gaps, Escort Pod dockings, and Charge Bursts.
+- **Progressive 6-Wave Campaign:** `WaveDirector` spreads spawns cleanly across **5 wide lanes** with realistic progressive speed and enemy escalation:
+  - **Wave 1:** Scouts (short words, typing warm-up)
+  - **Wave 2:** Scouts & Raiders
+  - **Wave 3:** Raiders, Heavy Tanks & Allied Green Escort Pods
+  - **Wave 4:** Raiders & Shielded Cruisers (introduces Shield Protocol Rule 1)
+  - **Wave 5:** All ship classes mixed
+  - **Wave 6:** **Overmind Boss** (16 words across 2 phases with between-phase Scout reinforcements)
 
 ---
 
@@ -24,9 +30,9 @@ A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **
 | :--- | :--- |
 | **`A – Z`** | Lock onto matching word and fire laser bolts |
 | **`[Space]`** | Trigger **Charge Burst** (at 100% Charge) / Start or Restart on menus |
-| **`[Enter]`** | Launch Mission (Welcome screen) / Restart Mission (Debrief screen) |
+| **`[Enter]`** | Play (Home screen) / Play Again (Result screen) |
 | **`[Backspace]`** | Cancel current target lock-on (`-10%` Charge) |
-| **`[F1]`** | Toggle the **Boolean Shield Protocol** guide overlay |
+| **`[F1]`** | Toggle **How to Play & Shield Protocol** overlay |
 | **`[Esc]`** | Pause / Resume the game |
 
 ---
@@ -35,12 +41,12 @@ A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **
 
 | Craft | Base Damage | Score | Behavior |
 | :--- | :---: | :---: | :--- |
-| **Scout** | 1 Life | 50 | Standard fast-descending attacker |
-| **Raider** | 1 Life | 60 | Agile mid-tier raider |
-| **Shielded Cruiser** | 1 Life | 100 | Protected by Boolean Shield (`!S \|\| C`) |
-| **Tank (Heavy)** | 2 Lives | 150 | Armored heavy craft requiring multiple hits |
-| **Escort Pod (Ally)** | 0 | +50 on dock | Green ally craft — **do not shoot**; docking grants `+50` pts & `+30%` Charge (`-1` Life penalty if destroyed) |
-| **Overmind Boss** | — | — | Multi-phase boss (`BossLogic`: 16 words across 2 phases with shield & generator logic) |
+| **Scout** | 1 Life | 50 | Fast, short word (`3–4` letters), unshielded |
+| **Raider** | 1 Life | 60 | Mid-tier attacker (`5–6` letters) |
+| **Tank (Heavy)** | 2 Lives | 150 | Armored heavy craft (`8–10` letters) |
+| **Shielded Cruiser** | 1 Life | 100 | Cycles glowing energy shield (`3.0s UP / 1.5s DOWN`) with live `LOCKED` / `EXPOSED` badge (`!S \|\| C`) |
+| **Escort Pod (Ally)** | 0 | +50 on dock | Bright **green** word — **do not shoot**; docking grants `+50` pts & `+30%` Charge (`-1` Life if destroyed) |
+| **Overmind Boss** | 8 Lives | +500/phase | Wave 6 flagship: 16 words across 2 phases (Phase 1: `!S \|\| C`, Phase 2: Dual Generators `!S1 \|\| !S2` + Scout wave) |
 
 ---
 
@@ -54,16 +60,18 @@ Core gameplay rules are implemented as pure C# Boolean predicates in [`RuleEvalu
 | **Wave Spawning** | `!(F \|\| B)` | `!F && !B` | Spawns allowed when screen has `< 12` ships (`!F`) **and** no Boss is active (`!B`) |
 | **Friendly Fire Check** | `!(W && A)` | `!W \|\| !A` | No penalty unless a word is completed (`W`) on an Allied Escort Pod (`A`) |
 | **Boss Exposure (Phase 2)** | `!(S1 && S2)` | `!S1 \|\| !S2` | Exposed when at least one shield generator is down |
-| **Boss Exposure (Phase 3)** | `!(S1 \|\| S2)` | `!S1 && !S2` | Exposed only when both shield generators are down |
+| **Boss Exposure (Phase 3)** | `!(S1 \|\| S2)` | `!S1 && !S2` | Exposed only when both shield generators are down (stretch rule) |
 | **Target Eligibility** | — | `alive && onScreen && firstLetterMatches` | Ship can be locked onto (`NotEligible = !alive \|\| !onScreen \|\| !firstLetterMatches`) |
 
 ---
 
-## Audio, Visuals & UI
+## Audio, Visuals, Settings & Profile
 
-- **Audio (`AudioManager.cs`):** Looping 120 BPM retro synthwave theme with support for custom MP3 clips, plus event-driven SFX for laser hits, typos, explosions, shield deflects, base breaches, wave transitions, Victory, and Game Over.
-- **Game Feel (`EffectsManager.cs` & `PlayerShip.cs`):** 60-star parallax scrolling starfield, glowing base defense barrier, smooth ship tracking rotation, neon cyan lock-on tracer, muzzle recoil, laser bolts, particle explosion bursts, and damped screen shake.
-- **UI (`ScreenController.cs` & `HUDController.cs`):** Cosmic gradient Welcome screen with clickable controls, auto-hidden HUD during menus, live HUD top bar (`LIVES`, `SECTOR`, `SPEED / ACC`, `SCORE`, `COMBO`, `CHARGE`), Pause modal, `F1` Boolean Protocol overlay, and Mission Debrief screen.
+- **Google Sign-In & Personal Best (`GoogleAuthManager.cs`):** Desktop OAuth 2.0 + PKCE sign-in flow showing the signed-in Pilot Name and persistent per-account Personal Best score on the Home Page and Result screen.
+- **Settings Menu (`ScreenController.cs`, `AudioManager.cs`, `EffectsManager.cs`):** Accessible from both the Home Page and Pause Menu with `PlayerPrefs`-persisted **Music Volume**, **SFX Volume** (with live audio preview), **Mute All**, **Screen Shake**, and **Fullscreen** toggles.
+- **Audio (`AudioManager.cs`):** Looping 120 BPM synthwave soundtrack (with optional custom MP3/WAV support) plus event-driven SFX for typing hits, typos, explosions, shield deflects, base breaches, wave transitions, Victory, and Game Over.
+- **Visuals & Game Feel (`EffectsManager.cs`, `PlayerShip.cs`, `WordDisplay.cs`):** Custom cel-shaded spaceship sprites, 1920×1080 cosmic menu artwork, Oswald Bold & Roboto-Bold typography, 60-star parallax starfield, proportional translucent word pills, lock-on tracer, muzzle recoil, particle explosions, and damped screen shake.
+- **Tactical HUD & RELAY AI (`HUDController.cs`, `RelayAI.cs`):** Floating glass HUD pills, 8 graphical life bars, animated Charge bar, pinpoint alerts, first-encounter enemy tips, absorbed-hit rule hints, and progressive RELAY text scrambling as Lives drop.
 
 ---
 
@@ -71,12 +79,12 @@ Core gameplay rules are implemented as pure C# Boolean predicates in [`RuleEvalu
 
 Pure gameplay logic is decoupled from Unity `MonoBehaviour` wrappers so core systems can be unit tested in EditMode:
 
-- **Singleton:** `GameManager`, `ScoreTracker`, `AudioManager`, `EffectsManager`, `PoolManager`, `ScreenController`, `WaveDirector`
+- **Singleton:** `GameManager`, `ScoreTracker`, `AudioManager`, `EffectsManager`, `PoolManager`, `ScreenController`, `WaveDirector`, `RelayAI`, `GoogleAuthManager`
 - **State Pattern:** `GameFlowStateMachine` (`Menu`, `Playing`, `WaveBreak`, `Paused`, `Won`, `GameOver`) and `EnemyStateMachine`
-- **Observer Pattern:** Decoupled C# events (`OnLetterTyped`, `OnShipDestroyed`, `OnReachedBase`, `OnHullChanged`, `OnChargeChanged`, `OnWaveStarted`, `OnWaveCleared`, `OnGameOver`, `OnGameWon`)
+- **Observer Pattern:** Decoupled C# events (`OnLetterTyped`, `OnShipDestroyed`, `OnReachedBase`, `OnHullChanged`, `OnChargeChanged`, `OnShieldChanged`, `OnShotAbsorbed`, `OnWaveStarted`, `OnWaveCleared`, `OnBossPhaseChanged`, `OnGameOver`, `OnGameWon`)
 - **Command Pattern:** `InputHandler` with `TypeLetterCommand`, `CancelLockCommand`, `ChargeBurstCommand`, `ShowHelpCommand`, `PauseCommand`
 - **Factory Pattern:** `EnemyFactory` spawning configured craft from `EnemyData` ScriptableObjects
-- **Object Pool:** `PoolManager` pooling laser bolts (`Bolt`) and enemy instances
+- **Object Pool:** `PoolManager` pooling laser bolts (`Bolt`) via Unity's `ObjectPool<T>`
 
 ---
 
@@ -87,24 +95,26 @@ Assets/
 ├── Audio/                  # Sound assets & custom victory/defeat clips
 ├── Data/                   # ScriptableObjects: EnemyData, MainWordBank, Wave1–Wave6
 ├── Prefabs/                # Ship, Bolt, and Ally Pod prefabs
+├── Resources/
+│   └── UI/                 # CosmicMenuBg.png menu artwork
 ├── Scenes/
 │   └── SampleScene.unity   # Main playable scene
 ├── Scripts/
-│   ├── Audio/              # AudioManager
-│   ├── Core/               # GameManager, GameFlowStateMachine, HullTracker, ScoreCalculator/Tracker
+│   ├── Audio/              # AudioManager (SFX, music & persisted volume settings)
+│   ├── Core/               # GameManager, GameFlowStateMachine, HullTracker, ScoreCalculator/Tracker, GoogleAuthManager
 │   ├── Data/               # EnemyData, WaveData, WordBank, WordPicker
 │   ├── Editor/             # GameSetupHelper, ShipSpriteGenerator
 │   ├── Effects/            # EffectsManager (starfield, screen shake, debris)
-│   ├── Enemies/            # EnemyShip, Scout, Raider, Tank, ShieldedCruiser, EscortPod, OvermindBoss
-│   ├── Infrastructure/     # PoolManager
+│   ├── Enemies/            # EnemyShip, Scout, Raider, Tank, ShieldedCruiser, ShieldController, EscortPod, OvermindBoss
+│   ├── Infrastructure/     # PoolManager (ObjectPool<Bolt>)
 │   ├── Input/              # TypingInput, TypingSession, InputHandler & commands
 │   ├── Logic/              # RuleEvaluator (Boolean rules & De Morgan proofs)
 │   ├── Player/             # PlayerShip, Bolt, ChargeMeter
 │   ├── UI/                 # HUDController, ScreenController, WordDisplay, RelayAI
 │   └── Waves/              # WaveDirector, EnemyFactory
-├── Sprites/                # Custom ship & pod sprites
+├── Sprites/                # Cel-shaded ship & escort pod sprites
 └── Tests/
-    └── EditMode/           # 19 NUnit test suites covering pure C# logic & formatting
+    └── EditMode/           # 20 NUnit test suites covering pure C# logic, auth & formatting
 ```
 
 ---
@@ -112,7 +122,13 @@ Assets/
 ## Getting Started & Running Tests
 
 1. **Open Project:** Open the repository folder in **Unity `6000.6.0f1`** (Unity 6) with URP 2D.
-2. **Open Scene:** Load `Assets/Scenes/SampleScene.unity`.
-3. **Play:** Set the Game view to **16:9 Aspect** (`1x` scale) and press **Play**.
-4. **Run Unit Tests:** Open **`Window > General > Test Runner`**, select **`EditMode`**, and click **`Run All`** to run the 19 test fixtures in `Assets/Tests/EditMode/`.
-5. **Build Standalone (Windows):** Open **`File > Build Profiles`**, select the **Windows** profile, verify `Assets/Scenes/SampleScene.unity` is enabled, and click **`Build`**.
+2. **Configure Google Sign-In (Local Only):** Create a gitignored file at `Assets/StreamingAssets/google_oauth.json` with your Google Desktop OAuth credentials:
+   ```json
+   {
+     "client_id": "YOUR_DESKTOP_CLIENT_ID.apps.googleusercontent.com",
+     "client_secret": "YOUR_CLIENT_SECRET"
+   }
+   ```
+3. **Open Scene & Play:** Load `Assets/Scenes/SampleScene.unity`, set the Game view to **16:9 Aspect**, and press **Play**.
+4. **Run Unit Tests:** Open **`Window > General > Test Runner`**, select **`EditMode`**, and click **`Run All`** to run all **20** NUnit test fixtures in `Assets/Tests/EditMode/`.
+5. **Build Standalone (Windows):** Open **`File > Build Profiles`**, select **Windows**, verify `Assets/Scenes/SampleScene.unity` is enabled, and click **`Build`**.
