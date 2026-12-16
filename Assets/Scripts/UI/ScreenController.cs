@@ -928,7 +928,7 @@ namespace TypeStrike.UI
                 new Color(0.08f, 0.05f, 0.24f, 0.96f), new Color(0.32f, 0.82f, 1f, 0.60f)
             );
 
-            CreateModalHeader(card.transform, "HOW TO PLAY", "CONTROLS, COMBAT & SHIELD PROTOCOL", out _);
+            CreateModalHeader(card.transform, "HOW TO PLAY", "CONTROLS, SHIELDS & BOSS GUIDE", out _);
 
             // Tab 1 Container: Clean Player Controls & Combat Guide (default visible)
             var guideHolder = CreateUIObject("HelpGuideRows", card.transform);
@@ -941,20 +941,20 @@ namespace TypeStrike.UI
 
             var guideRules = new (string label, string val)[]
             {
-                ("TYPE WORDS", "Lock onto descending enemies and destroy them"),
+                ("TYPE WORDS", "Lock onto descending enemies and fire plasma bolts"),
                 ("SHIELDED CRUISERS", "Attack when EXPOSED (shield down) or at 100% Charge"),
                 ("GREEN ESCORT PODS", "Allied ships — let them dock for +30% Charge & +50 pts"),
-                ("CHARGE BURST  [SPACE]", "Clears lower-screen enemies when Charge is 100%"),
-                ("CANCEL LOCK  [BACKSPACE]", "Release your current target (-10 Charge)"),
-                ("PAUSE  [ESC]  |  HELP  [F1]", "Pause mission or toggle this guide anytime")
+                ("CHARGE BURST  [SPACE]", "Clears lower-screen enemies when Charge reaches 100%"),
+                ("CANCEL LOCK  [BACKSPACE]", "Release your current target (-10% Charge)"),
+                ("PAUSE  [ESC]  |  HELP  [F1]", "Pause mission or open this guide anytime")
             };
 
             for (int i = 0; i < guideRules.Length; i++)
             {
-                CreateCleanRow(guideHolder.transform, i, guideRules[i].label, guideRules[i].val, 52f, 58f, out _, 0.36f);
+                CreateCleanRow(guideHolder.transform, i, guideRules[i].label, guideRules[i].val, 52f, 58f, out _, 0.34f, leftAlignValue: true);
             }
 
-            // Tab 2 Container: De Morgan's Law & Shield Protocol Rules (Proposal Sec 2.3 — hidden until tab clicked)
+            // Tab 2 Container: Plain-English Shields, Allies & Boss Guide (zero confusing math symbols!)
             var logicHolder = CreateUIObject("HelpLogicRows", card.transform);
             var logicRt = logicHolder.GetComponent<RectTransform>();
             logicRt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -965,27 +965,29 @@ namespace TypeStrike.UI
 
             var logicRules = new (string label, string val)[]
             {
-                ("Rule 1: NOT(S && !C) = !S || C", "Cruiser vulnerable if Shield DOWN (S=0) or Charged (C=1)"),
-                ("Rule 2: NOT(F || B) = !F && !B", "Spawn allowed only when screen < 12 ships & no Boss active"),
-                ("Rule 3: NOT(W && A) = !W || !A", "No penalty unless a word is completed on an Ally pod"),
-                ("Boss P2: NOT(S1 && S2) = !S1 || !S2", "Overmind Phase 2 exposed when at least one generator drops"),
-                ("Lock-On: NOT(L && V && M)", "Ineligible if !Alive || !OnScreen || !FirstLetterMatches"),
-                ("Charge Economy", "+10 clean word  |  +30 pod dock  |  -20 typo  |  -10 cancel")
+                ("SHIELDED CRUISERS", "Shield stays UP 3s then drops 1.5s — or pierce at 100% Charge"),
+                ("ALLIED ESCORT PODS", "Never type green words — shooting an ally costs 1 Life"),
+                ("OVERMIND BOSS  (P1)", "Final Wave flagship — hit when shield drops or at 100% Charge"),
+                ("OVERMIND BOSS  (P2)", "Dual shield generators — exposed whenever S1 or S2 powers down"),
+                ("CHARGE ECONOMY", "+10% clean word  |  +30% ally docked  |  -20% typo"),
+                ("COMBO MULTIPLIER", "Every 5 clean words boosts score up to x5 (resets on typo)")
             };
 
             for (int i = 0; i < logicRules.Length; i++)
             {
-                CreateCleanRow(logicHolder.transform, i, logicRules[i].label, logicRules[i].val, 52f, 58f, out _, 0.43f);
+                CreateCleanRow(logicHolder.transform, i, logicRules[i].label, logicRules[i].val, 52f, 58f, out _, 0.34f, leftAlignValue: true);
             }
             logicHolder.SetActive(false);
 
-            // Sleek Segmented Tab Switcher right under header
+            // High-Contrast Segmented Tab Switcher (Dark Navy text on bright Cyan active tab!)
             Button guideTabBtn = null;
             Button logicTabBtn = null;
-            Color activeTabCol = new Color(0.05f, 0.72f, 0.94f, 1f);
-            Color activeTabHover = new Color(0.22f, 0.84f, 1f, 1f);
+            Color activeTabCol = new Color(0.18f, 0.85f, 1f, 1f);
+            Color activeTabHover = new Color(0.36f, 0.90f, 1f, 1f);
             Color idleTabCol = new Color(0.14f, 0.10f, 0.36f, 0.92f);
             Color idleTabHover = new Color(0.24f, 0.18f, 0.54f, 0.98f);
+            Color activeTextCol = new Color(0.05f, 0.06f, 0.18f, 1f);
+            Color idleTextCol = Color.white;
 
             void ApplyTabColors(Button btn, bool active)
             {
@@ -995,12 +997,14 @@ namespace TypeStrike.UI
                 cb.highlightedColor = active ? activeTabHover : idleTabHover;
                 cb.selectedColor = cb.normalColor;
                 btn.colors = cb;
+                var txt = btn.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.color = active ? activeTextCol : idleTextCol;
             }
 
             guideTabBtn = CreateRoundedButton(
                 card.transform, "TabGuideButton", "CONTROLS & GUIDE",
-                new Vector2(0.5f, 1f), new Vector2(-120f, -124f), new Vector2(226f, 40f),
-                activeTabCol, activeTabHover, Color.white, 15f,
+                new Vector2(0.5f, 1f), new Vector2(-126f, -124f), new Vector2(236f, 42f),
+                activeTabCol, activeTabHover, activeTextCol, 16f,
                 () =>
                 {
                     guideHolder.SetActive(true);
@@ -1008,13 +1012,13 @@ namespace TypeStrike.UI
                     ApplyTabColors(guideTabBtn, true);
                     ApplyTabColors(logicTabBtn, false);
                 },
-                new Color(0.45f, 0.65f, 1f, 0.55f)
+                new Color(0.45f, 0.78f, 1f, 0.65f)
             );
 
             logicTabBtn = CreateRoundedButton(
-                card.transform, "TabLogicButton", "SHIELD PROTOCOL",
-                new Vector2(0.5f, 1f), new Vector2(120f, -124f), new Vector2(226f, 40f),
-                idleTabCol, idleTabHover, Color.white, 15f,
+                card.transform, "TabLogicButton", "SHIELDS & BOSS",
+                new Vector2(0.5f, 1f), new Vector2(126f, -124f), new Vector2(236f, 42f),
+                idleTabCol, idleTabHover, idleTextCol, 16f,
                 () =>
                 {
                     guideHolder.SetActive(false);
@@ -1582,7 +1586,7 @@ namespace TypeStrike.UI
 
         private void CreateCleanRow(
             Transform parent, int index, string label, string value,
-            float rowHeight, float rowStep, out TextMeshProUGUI valueTmp, float splitRatio = 0.42f)
+            float rowHeight, float rowStep, out TextMeshProUGUI valueTmp, float splitRatio = 0.42f, bool leftAlignValue = false)
         {
             var rowGO = CreateUIObject($"Row_{index}", parent);
             var rt = rowGO.GetComponent<RectTransform>();
@@ -1609,7 +1613,7 @@ namespace TypeStrike.UI
             var labelTmp = labelGO.AddComponent<TextMeshProUGUI>();
             ApplyFont(labelTmp, isDisplay: false);
             labelTmp.text = label;
-            labelTmp.fontSize = 17;
+            labelTmp.fontSize = leftAlignValue ? 18 : 17;
             labelTmp.fontStyle = FontStyles.Bold;
             labelTmp.characterSpacing = 0.8f;
             labelTmp.color = new Color(0.42f, 0.88f, 1f, 1f);
@@ -1620,16 +1624,16 @@ namespace TypeStrike.UI
             var valRt = valGO.GetComponent<RectTransform>();
             valRt.anchorMin = new Vector2(splitRatio, 0f);
             valRt.anchorMax = new Vector2(1f, 1f);
-            valRt.offsetMin = new Vector2(8f, 0f);
+            valRt.offsetMin = new Vector2(leftAlignValue ? 14f : 8f, 0f);
             valRt.offsetMax = new Vector2(-22f, 0f);
 
             valueTmp = valGO.AddComponent<TextMeshProUGUI>();
             ApplyFont(valueTmp, isDisplay: false);
             valueTmp.text = value;
-            valueTmp.fontSize = 17;
-            valueTmp.characterSpacing = 0.6f;
-            valueTmp.color = Color.white;
-            valueTmp.alignment = TextAlignmentOptions.MidlineRight;
+            valueTmp.fontSize = leftAlignValue ? 18.5f : 17;
+            valueTmp.characterSpacing = 0.5f;
+            valueTmp.color = new Color(0.95f, 0.96f, 1f, 1f);
+            valueTmp.alignment = leftAlignValue ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
             valueTmp.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
