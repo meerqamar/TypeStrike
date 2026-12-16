@@ -12,6 +12,7 @@ using UnityEngine.Networking;
 namespace TypeStrike.Core
 {
     [Serializable]
+    [UnityEngine.Scripting.Preserve]
     public class GoogleUserProfile
     {
         public string sub;
@@ -31,6 +32,7 @@ namespace TypeStrike.Core
     }
 
     [Serializable]
+    [UnityEngine.Scripting.Preserve]
     internal class GoogleTokenResponse
     {
         public string access_token;
@@ -43,6 +45,7 @@ namespace TypeStrike.Core
     }
 
     [Serializable]
+    [UnityEngine.Scripting.Preserve]
     internal class GoogleInstalledCredentials
     {
         public string client_id;
@@ -50,6 +53,7 @@ namespace TypeStrike.Core
     }
 
     [Serializable]
+    [UnityEngine.Scripting.Preserve]
     internal class GoogleOAuthFileWrapper
     {
         public GoogleInstalledCredentials installed;
@@ -305,7 +309,7 @@ namespace TypeStrike.Core
         public static event Action<string> OnAuthError;
 
         private CancellationTokenSource _signInCts;
-        private HttpListener _activeListener;
+        private TcpListener _activeTcpListener;
 
         public GoogleUserProfile CurrentUser { get; private set; }
         public bool IsSignedIn => CurrentUser != null && !string.IsNullOrWhiteSpace(CurrentUser.sub);
@@ -331,6 +335,8 @@ namespace TypeStrike.Core
             }
 
             Instance = this;
+            // CRITICAL for Windows Standalone builds: keep Unity alive while the user signs in via Chrome/Edge!
+            Application.runInBackground = true;
             CurrentUser = PlayerProfileStore.LoadSession();
         }
 
@@ -411,44 +417,44 @@ namespace TypeStrike.Core
 
             try
             {
-                int port = FindFreeLoopbackPort();
+                _activeTcpListener = new TcpListener(IPAddress.Loopback, 0);
+                _activeTcpListener.Start();
+                int port = ((IPEndPoint)_activeTcpListener.LocalEndpoint).Port;
                 string redirectUri = $"http://127.0.0.1:{port}/";
-
-                _activeListener = new HttpListener();
-                _activeListener.Prefixes.Add(redirectUri);
-                _activeListener.Start();
 
                 string state = GoogleAuthLogic.GenerateState();
                 string verifier = GoogleAuthLogic.GenerateCodeVerifier();
                 string challenge = GoogleAuthLogic.ComputeCodeChallenge(verifier);
                 string authUrl = GoogleAuthLogic.BuildAuthorizationUrl(effectiveClientId, redirectUri, state, challenge);
 
+                Debug.Log($"[GoogleAuthManager] Starting OAuth loopback listener on {redirectUri}");
                 OnAuthStatusChanged?.Invoke("Opening browser for Google Sign-In...");
                 Application.OpenURL(authUrl);
 
-                HttpListenerContext context = await WaitForCallbackAsync(_activeListener, ct);
-                if (context == null)
+                string callbackQuery = await WaitForTcpCallbackAsync(_activeTcpListener, state, ct);
+                StopActiveListener();
+
+                if (string.IsNullOrEmpty(callbackQuery))
                 {
                     OnAuthError?.Invoke("Sign-in cancelled or timed out.");
                     return;
                 }
 
                 bool parsed = GoogleAuthLogic.ParseCallbackQuery(
-                    context.Request.Url.Query,
+                    callbackQuery,
                     state,
                     out string authCode,
                     out string callbackError
                 );
 
-                SendBrowserResponse(context.Response, parsed, parsed ? "Signed in to TypeStrike! You can close this tab and return to the game." : callbackError);
-                StopActiveListener();
-
                 if (!parsed)
                 {
+                    Debug.LogWarning($"[GoogleAuthManager] OAuth callback error: {callbackError}");
                     OnAuthError?.Invoke(callbackError);
                     return;
                 }
 
+                Debug.Log("[GoogleAuthManager] OAuth authorization code received. Exchanging for token...");
                 OnAuthStatusChanged?.Invoke("Verifying Google account...");
                 var tokenResult = await ExchangeCodeForTokenAsync(effectiveClientId, effectiveClientSecret, authCode, redirectUri, verifier, ct);
                 if (tokenResult == null || string.IsNullOrWhiteSpace(tokenResult.access_token))
@@ -456,6 +462,7 @@ namespace TypeStrike.Core
                     string errMsg = tokenResult != null && !string.IsNullOrWhiteSpace(tokenResult.error_description)
                         ? tokenResult.error_description
                         : (tokenResult != null && !string.IsNullOrWhiteSpace(tokenResult.error) ? tokenResult.error : "Token exchange failed.");
+                    Debug.LogWarning($"[GoogleAuthManager] Token exchange failed: {errMsg}");
                     OnAuthError?.Invoke(errMsg);
                     return;
                 }
@@ -463,6 +470,7 @@ namespace TypeStrike.Core
                 GoogleUserProfile profile = await FetchUserProfileAsync(tokenResult.access_token, ct);
                 if (profile == null || string.IsNullOrWhiteSpace(profile.sub))
                 {
+                    Debug.LogWarning("[GoogleAuthManager] Could not load Google user profile.");
                     OnAuthError?.Invoke("Could not load Google user profile.");
                     return;
                 }
@@ -490,31 +498,62 @@ namespace TypeStrike.Core
             }
         }
 
-        private static int FindFreeLoopbackPort()
+        /// <summary>
+        /// Pure TcpListener loopback HTTP receiver (requires zero Windows admin/URLACL privileges
+        /// and ignores /favicon.ico requests until the real OAuth ?code= or ?error= callback arrives).
+        /// </summary>
+        private static async Task<string> WaitForTcpCallbackAsync(TcpListener listener, string expectedState, CancellationToken ct)
         {
-            var tcp = new TcpListener(IPAddress.Loopback, 0);
-            tcp.Start();
-            int port = ((IPEndPoint)tcp.LocalEndpoint).Port;
-            tcp.Stop();
-            return port;
-        }
-
-        private static async Task<HttpListenerContext> WaitForCallbackAsync(HttpListener listener, CancellationToken ct)
-        {
-            Task<HttpListenerContext> getContextTask = listener.GetContextAsync();
-            TaskCompletionSource<bool> cancelTcs = new TaskCompletionSource<bool>();
-            using (ct.Register(() => cancelTcs.TrySetResult(true)))
+            while (!ct.IsCancellationRequested)
             {
-                Task completed = await Task.WhenAny(getContextTask, cancelTcs.Task);
-                if (completed != getContextTask)
+                Task<TcpClient> acceptTask = listener.AcceptTcpClientAsync();
+                TaskCompletionSource<bool> cancelTcs = new TaskCompletionSource<bool>();
+                using (ct.Register(() => cancelTcs.TrySetResult(true)))
                 {
-                    return null;
+                    Task completed = await Task.WhenAny(acceptTask, cancelTcs.Task);
+                    if (completed != acceptTask)
+                    {
+                        return null;
+                    }
                 }
-                return await getContextTask;
+
+                using (TcpClient client = await acceptTask)
+                using (NetworkStream stream = client.GetStream())
+                {
+                    client.ReceiveTimeout = 5000;
+                    byte[] buf = new byte[4096];
+                    int bytesRead = await stream.ReadAsync(buf, 0, buf.Length, ct);
+                    if (bytesRead <= 0)
+                        continue;
+
+                    string requestText = Encoding.UTF8.GetString(buf, 0, bytesRead);
+                    int lineEnd = requestText.IndexOf('\n');
+                    string requestLine = lineEnd > 0 ? requestText.Substring(0, lineEnd).Trim() : requestText.Trim();
+                    string[] parts = requestLine.Split(' ');
+                    string rawPath = parts.Length >= 2 ? parts[1] : "/";
+
+                    // Ignore browser favicon or empty pre-connect hits without closing the OAuth wait
+                    if (rawPath.StartsWith("/favicon", StringComparison.OrdinalIgnoreCase) || !rawPath.Contains("?"))
+                    {
+                        byte[] noContent = Encoding.UTF8.GetBytes("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+                        await stream.WriteAsync(noContent, 0, noContent.Length, ct);
+                        continue;
+                    }
+
+                    int qIdx = rawPath.IndexOf('?');
+                    string query = rawPath.Substring(qIdx);
+                    bool ok = GoogleAuthLogic.ParseCallbackQuery(query, expectedState, out _, out string err);
+                    SendTcpBrowserResponse(stream, ok, ok
+                        ? "Signed in to TypeStrike! You can close this tab and return to the game."
+                        : err);
+                    return query;
+                }
             }
+
+            return null;
         }
 
-        private static void SendBrowserResponse(HttpListenerResponse response, bool success, string message)
+        private static void SendTcpBrowserResponse(NetworkStream stream, bool success, string message)
         {
             try
             {
@@ -530,12 +569,17 @@ namespace TypeStrike.Core
                     $"<p style='margin:0;font-size:16px;line-height:1.5;color:#E2E8F0;'>{WebUtility.HtmlEncode(message)}</p>" +
                     "</div></body></html>";
 
-                byte[] buffer = Encoding.UTF8.GetBytes(html);
-                response.StatusCode = 200;
-                response.ContentType = "text/html; charset=utf-8";
-                response.ContentLength64 = buffer.Length;
-                response.OutputStream.Write(buffer, 0, buffer.Length);
-                response.OutputStream.Close();
+                byte[] bodyBytes = Encoding.UTF8.GetBytes(html);
+                string headers =
+                    "HTTP/1.1 200 OK\r\n" +
+                    "Content-Type: text/html; charset=utf-8\r\n" +
+                    $"Content-Length: {bodyBytes.Length}\r\n" +
+                    "Connection: close\r\n\r\n";
+                byte[] headerBytes = Encoding.UTF8.GetBytes(headers);
+
+                stream.Write(headerBytes, 0, headerBytes.Length);
+                stream.Write(bodyBytes, 0, bodyBytes.Length);
+                stream.Flush();
             }
             catch
             {
@@ -545,15 +589,11 @@ namespace TypeStrike.Core
 
         private void StopActiveListener()
         {
-            if (_activeListener == null) return;
+            if (_activeTcpListener == null) return;
 
             try
             {
-                if (_activeListener.IsListening)
-                {
-                    _activeListener.Stop();
-                }
-                _activeListener.Close();
+                _activeTcpListener.Stop();
             }
             catch
             {
@@ -561,7 +601,7 @@ namespace TypeStrike.Core
             }
             finally
             {
-                _activeListener = null;
+                _activeTcpListener = null;
             }
         }
 
