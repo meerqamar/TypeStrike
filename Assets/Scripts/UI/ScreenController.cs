@@ -253,8 +253,8 @@ namespace TypeStrike.UI
 
             bool hasCreds = GoogleAuthManager.Instance != null && GoogleAuthManager.Instance.HasCredentials;
             _signInStatusText.text = hasCreds
-                ? "<color=#B8B0FF>Sign in with Google to continue.</color>"
-                : "<color=#FFD166>Setup required: Add OAuth Client ID on GameManager > GoogleAuthManager (or Assets/StreamingAssets/google_oauth.json).</color>";
+                ? "<color=#B8B0FF>Sign in with Google or continue as Guest.</color>"
+                : "<color=#B8B0FF>Public build: Click <b>PLAY AS GUEST</b> to start immediately.</color>";
         }
 
         private void RefreshWelcomeProfileUI()
@@ -531,7 +531,7 @@ namespace TypeStrike.UI
             // Clean Glass Auth Card
             var authCard = CreateRoundedGlassCard(
                 leftAnchor.transform, "PilotAuthCard",
-                new Vector2(0f, 1f), new Vector2(0f, -150f), new Vector2(520f, 250f),
+                new Vector2(0f, 1f), new Vector2(0f, -150f), new Vector2(520f, 304f),
                 new Color(0.06f, 0.04f, 0.18f, 0.90f), new Color(0.35f, 0.80f, 1f, 0.45f)
             );
 
@@ -540,7 +540,7 @@ namespace TypeStrike.UI
             headerRt.anchorMin = new Vector2(0f, 1f);
             headerRt.anchorMax = new Vector2(1f, 1f);
             headerRt.pivot = new Vector2(0.5f, 1f);
-            headerRt.anchoredPosition = new Vector2(0f, -26f);
+            headerRt.anchoredPosition = new Vector2(0f, -24f);
             headerRt.sizeDelta = new Vector2(-52f, 34f);
             var headerTmp = headerGO.AddComponent<TextMeshProUGUI>();
             ApplyFont(headerTmp, isDisplay: true);
@@ -552,15 +552,15 @@ namespace TypeStrike.UI
 
             _googleSignInButton = CreateRoundedButton(
                 authCard.transform, "GoogleSignInButton", "G   SIGN IN WITH GOOGLE",
-                new Vector2(0f, 1f), new Vector2(26f, -84f), new Vector2(310f, 58f),
-                new Color(0.97f, 0.98f, 1f, 1f), new Color(0.84f, 0.95f, 1f, 1f), new Color(0.07f, 0.10f, 0.24f, 1f), 19f,
+                new Vector2(0f, 1f), new Vector2(26f, -78f), new Vector2(310f, 54f),
+                new Color(0.97f, 0.98f, 1f, 1f), new Color(0.84f, 0.95f, 1f, 1f), new Color(0.07f, 0.10f, 0.24f, 1f), 18f,
                 () => GoogleAuthManager.Instance?.BeginSignIn(),
                 new Color(0.30f, 0.85f, 1f, 0.85f)
             );
 
             var cancelBtn = CreateRoundedButton(
                 authCard.transform, "CancelSignInButton", "CANCEL",
-                new Vector2(1f, 1f), new Vector2(-26f, -84f), new Vector2(140f, 58f),
+                new Vector2(1f, 1f), new Vector2(-26f, -78f), new Vector2(140f, 54f),
                 new Color(0.16f, 0.10f, 0.40f, 0.92f), new Color(0.75f, 0.18f, 0.36f, 0.95f), Color.white, 17f,
                 () => GoogleAuthManager.Instance?.CancelSignIn(),
                 new Color(0.55f, 0.48f, 0.95f, 0.65f)
@@ -570,19 +570,27 @@ namespace TypeStrike.UI
 
             var quitBtn = CreateRoundedButton(
                 authCard.transform, "QuitSignInButton", "QUIT",
-                new Vector2(1f, 1f), new Vector2(-26f, -84f), new Vector2(140f, 58f),
+                new Vector2(1f, 1f), new Vector2(-26f, -78f), new Vector2(140f, 54f),
                 new Color(0.12f, 0.08f, 0.30f, 0.88f), new Color(0.75f, 0.18f, 0.36f, 0.95f), new Color(0.92f, 0.90f, 1f, 1f), 17f,
                 QuitGame, new Color(0.50f, 0.44f, 0.88f, 0.55f)
             );
             _quitSignInButtonGO = quitBtn.gameObject;
+
+            CreateRoundedButton(
+                authCard.transform, "GuestSignInButton", "PLAY AS GUEST",
+                new Vector2(0f, 1f), new Vector2(26f, -144f), new Vector2(468f, 50f),
+                new Color(0.12f, 0.09f, 0.34f, 0.92f), new Color(0.20f, 0.16f, 0.52f, 0.98f), new Color(0.45f, 0.90f, 1f, 1f), 17f,
+                () => GoogleAuthManager.Instance?.SignInAsGuest(),
+                new Color(0.38f, 0.72f, 1f, 0.55f)
+            );
 
             var statusGO = CreateUIObject("SignInStatusText", authCard.transform);
             var statusRt = statusGO.GetComponent<RectTransform>();
             statusRt.anchorMin = new Vector2(0f, 0f);
             statusRt.anchorMax = new Vector2(1f, 0f);
             statusRt.pivot = new Vector2(0.5f, 0f);
-            statusRt.anchoredPosition = new Vector2(0f, 22f);
-            statusRt.sizeDelta = new Vector2(-52f, 64f);
+            statusRt.anchoredPosition = new Vector2(0f, 16f);
+            statusRt.sizeDelta = new Vector2(-52f, 56f);
 
             _signInStatusText = statusGO.AddComponent<TextMeshProUGUI>();
             ApplyFont(_signInStatusText, isDisplay: false);

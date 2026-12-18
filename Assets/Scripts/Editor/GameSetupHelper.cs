@@ -542,5 +542,42 @@ namespace TypeStrike.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
             return wave;
         }
+
+        /// <summary>
+        /// Headless CLI entry point to build Windows Standalone x64 release executable.
+        /// Invoked via: Unity.exe -batchmode -quit -projectPath ... -executeMethod TypeStrike.Editor.GameSetupHelper.PerformWindowsBuild
+        /// </summary>
+        [MenuItem("TypeStrike/3. Build Windows Standalone (x64)")]
+        public static void PerformWindowsBuild()
+        {
+            string buildDir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "Builds", "TypeStrike-v1.0.0-Windows-x64"));
+            if (System.IO.Directory.Exists(buildDir))
+            {
+                System.IO.Directory.Delete(buildDir, true);
+            }
+            System.IO.Directory.CreateDirectory(buildDir);
+
+            string exePath = System.IO.Path.Combine(buildDir, "TypeStrike.exe");
+            var buildOptions = new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/SampleScene.unity" },
+                locationPathName = exePath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+
+            var report = BuildPipeline.BuildPlayer(buildOptions);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                Debug.LogError($"[TypeStrike Build] Build FAILED: {report.summary.result} ({report.summary.totalErrors} errors)");
+                if (Application.isBatchMode)
+                {
+                    EditorApplication.Exit(1);
+                }
+                return;
+            }
+
+            Debug.Log($"[TypeStrike Build] Windows x64 build SUCCEEDED at: {exePath}");
+        }
     }
 }

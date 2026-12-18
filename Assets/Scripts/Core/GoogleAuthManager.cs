@@ -351,6 +351,25 @@ namespace TypeStrike.Core
             _ = SignInAsync();
         }
 
+        /// <summary>
+        /// Allows players in public/offline release builds (where google_oauth.json is not bundled)
+        /// to enter the game immediately as Pilot Echo with local Personal Best tracking.
+        /// </summary>
+        public void SignInAsGuest()
+        {
+            CancelSignIn();
+            var guest = new GoogleUserProfile
+            {
+                sub = "guest_pilot_local",
+                name = "Pilot Echo",
+                email = string.Empty
+            };
+            CurrentUser = guest;
+            PlayerProfileStore.SaveSession(guest);
+            OnAuthStatusChanged?.Invoke("Signed in as Pilot Echo (Guest)");
+            OnSignedIn?.Invoke(guest);
+        }
+
         public void CancelSignIn()
         {
             if (_signInCts != null && !_signInCts.IsCancellationRequested)
