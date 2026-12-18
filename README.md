@@ -147,7 +147,7 @@ Contributions, bug reports, and feature ideas are welcome! Please read [CONTRIBU
 
 ## Credits
 
-- **Team:** Qamar Abbas, Qadir Buksh, Musa Gulfam, and Abdul Kabeer Ali Khan
+- **Team:** Qamar Abbas, Qadir Bux, Musa Gulfam, and Abdul Kabeer Ali Khan
 - **Genre Inspiration:** Inspired by Dominic Szablewski's classic typing shooter *ZType* (all TypeStrike code, Boolean shield mechanics, boss logic, art, audio, and levels are original).
 
 ## License
