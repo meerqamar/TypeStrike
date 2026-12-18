@@ -1,5 +1,6 @@
 # TypeStrike
 
+[![Release](https://img.shields.io/badge/Download-v1.0.0%20(Windows%20x64)-00b4d8.svg)](https://github.com/meerqamar/TypeStrike/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Unity](https://img.shields.io/badge/Unity-6000.6.0f1-black.svg)](https://unity.com/)
 [![Tests](https://img.shields.io/badge/EditMode%20Tests-20%20Suites-brightgreen.svg)](Assets/Tests/EditMode)
@@ -84,7 +85,7 @@ Core gameplay rules are implemented as pure C# Boolean predicates in [`RuleEvalu
 
 ## Architecture & Design Patterns
 
-![TypeStrike Architecture Diagram](Assets/meerqamar-typestrike-diagram.png)
+![TypeStrike Architecture Diagram](docs/architecture-diagram.png)
 
 Pure gameplay logic is decoupled from Unity `MonoBehaviour` wrappers so core systems can be unit tested in EditMode:
 
