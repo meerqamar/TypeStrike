@@ -6,6 +6,8 @@
 
 A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **EC-334 Game Design & Development**. Defend station **Halo-9** against descending alien craft across six escalating waves while applying **Boolean logic** and **De Morgan's Law** directly in combat.
 
+> **Quick Navigation:** [Gameplay](#gameplay--mechanics) · [Controls](#controls) · [Craft Roster](#craft-roster) · [Boolean Shield Protocol](#boolean-shield-protocol-de-morgans-law) · [Architecture](#architecture--design-patterns) · [Getting Started](#getting-started--running-tests) · [Contributing](#contributing)
+
 ---
 
 ## Gameplay & Mechanics
@@ -43,14 +45,15 @@ A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **
 
 ## Craft Roster
 
-| Craft | Base Damage | Score | Behavior |
-| :--- | :---: | :---: | :--- |
-| **Scout** | 1 Life | 50 | Fast, short word (`3–4` letters), unshielded |
-| **Raider** | 1 Life | 60 | Mid-tier attacker (`5–6` letters) |
-| **Tank (Heavy)** | 2 Lives | 150 | Armored heavy craft (`8–10` letters) |
-| **Shielded Cruiser** | 1 Life | 100 | Cycles glowing energy shield (`3.0s UP / 1.5s DOWN`) with live `LOCKED` / `EXPOSED` badge (`!S \|\| C`) |
-| **Escort Pod (Ally)** | 0 | +50 on dock | Bright **green** word — **do not shoot**; docking grants `+50` pts & `+30%` Charge (`-1` Life if destroyed) |
-| **Overmind Boss** | 8 Lives | +500/phase | Wave 6 flagship: 16 words across 2 phases (Phase 1: `!S \|\| C`, Phase 2: Dual Generators `!S1 \|\| !S2` + Scout wave) |
+| Sprite | Craft | Base Damage | Score | Behavior |
+| :---: | :--- | :---: | :---: | :--- |
+| <img src="Assets/Sprites/PlayerShip.png" width="44" alt="Lexon Player Ship" /> | **Lexon (Player)** | — | — | Fixed bottom interceptor; rotates toward locked target, fires plasma bolts & Charge Bursts |
+| <img src="Assets/Sprites/ScoutShip.png" width="44" alt="Scout Ship" /> | **Scout** | 1 Life | 50 | Fast, short word (`3–4` letters), unshielded |
+| <img src="Assets/Sprites/RaiderShip.png" width="44" alt="Raider Ship" /> | **Raider** | 1 Life | 60 | Mid-tier attacker (`5–6` letters) |
+| <img src="Assets/Sprites/TankShip.png" width="44" alt="Heavy Tank" /> | **Tank (Heavy)** | 2 Lives | 150 | Armored heavy craft (`8–10` letters) |
+| <img src="Assets/Sprites/CruiserShip.png" width="44" alt="Shielded Cruiser" /> | **Shielded Cruiser** | 1 Life | 100 | Cycles glowing energy shield (`3.0s UP / 1.5s DOWN`) with live `LOCKED` / `EXPOSED` badge (`!S \|\| C`) |
+| <img src="Assets/Sprites/EscortPod.png" width="44" alt="Escort Pod Ally" /> | **Escort Pod (Ally)** | 0 | +50 on dock | Bright **green** word — **do not shoot**; docking grants `+50` pts & `+30%` Charge (`-1` Life if destroyed) |
+| — | **Overmind Boss** | 8 Lives | +500/phase | Wave 6 flagship: 16 words across 2 phases (Phase 1: `!S \|\| C`, Phase 2: Dual Generators `!S1 \|\| !S2` + Scout wave) |
 
 ---
 
