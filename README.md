@@ -77,6 +77,8 @@ Core gameplay rules are implemented as pure C# Boolean predicates in [`RuleEvalu
 
 ## Architecture & Design Patterns
 
+![TypeStrike Architecture Diagram](Assets/meerqamar-typestrike-diagram.png)
+
 Pure gameplay logic is decoupled from Unity `MonoBehaviour` wrappers so core systems can be unit tested in EditMode:
 
 - **Singleton:** `GameManager`, `ScoreTracker`, `AudioManager`, `EffectsManager`, `PoolManager`, `ScreenController`, `WaveDirector`, `RelayAI`, `GoogleAuthManager`
