@@ -1,5 +1,9 @@
 # TypeStrike
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Unity](https://img.shields.io/badge/Unity-6000.6.0f1-black.svg)](https://unity.com/)
+[![Tests](https://img.shields.io/badge/EditMode%20Tests-20%20Suites-brightgreen.svg)](Assets/Tests/EditMode)
+
 A fast-paced 2D cosmic typing shooter built in **Unity 6 (`6000.6.0f1`)** for **EC-334 Game Design & Development**. Defend station **Halo-9** against descending alien craft across six escalating waves while applying **Boolean logic** and **De Morgan's Law** directly in combat.
 
 ---
@@ -124,7 +128,7 @@ Assets/
 ## Getting Started & Running Tests
 
 1. **Open Project:** Open the repository folder in **Unity `6000.6.0f1`** (Unity 6) with URP 2D.
-2. **Configure Google Sign-In (Local Only):** Create a gitignored file at `Assets/StreamingAssets/google_oauth.json` with your Google Desktop OAuth credentials:
+2. **Configure Google Sign-In (Local Only):** Copy [`Assets/StreamingAssets/google_oauth.example.json`](Assets/StreamingAssets/google_oauth.example.json) to `Assets/StreamingAssets/google_oauth.json` (gitignored) and paste your own Google Desktop OAuth credentials:
    ```json
    {
      "client_id": "YOUR_DESKTOP_CLIENT_ID.apps.googleusercontent.com",
@@ -134,3 +138,18 @@ Assets/
 3. **Open Scene & Play:** Load `Assets/Scenes/SampleScene.unity`, set the Game view to **16:9 Aspect**, and press **Play**.
 4. **Run Unit Tests:** Open **`Window > General > Test Runner`**, select **`EditMode`**, and click **`Run All`** to run all **20** NUnit test fixtures in `Assets/Tests/EditMode/`.
 5. **Build Standalone (Windows):** Open **`File > Build Profiles`**, select **Windows**, verify `Assets/Scenes/SampleScene.unity` is enabled, and click **`Build`**.
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature ideas are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a Pull Request.
+
+## Credits
+
+- **Team:** Qamar Abbas, Qadir Buksh, Musa Gulfam, and Abdul Kabeer Ali Khan
+- **Genre Inspiration:** Inspired by Dominic Szablewski's classic typing shooter *ZType* (all TypeStrike code, Boolean shield mechanics, boss logic, art, audio, and levels are original).
+
+## License
+
+This project is open-source and licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
